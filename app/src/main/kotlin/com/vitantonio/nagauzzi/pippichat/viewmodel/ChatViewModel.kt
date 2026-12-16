@@ -71,10 +71,7 @@ class ChatViewModel(
         val text = local.value.input
         if (local.value.isWaitingReply || text.isBlank()) return
         local.update { it.copy(input = "") }
-        launchRequest {
-            val message = repository.add(Sender.CHILD, text, clock.instant())
-            replyTo(message)
-        }
+        launchRequest { addChildMessageAndReply(text) }
     }
 
     fun resend(messageId: Long) {
@@ -82,8 +79,7 @@ class ChatViewModel(
         launchRequest {
             val failed = repository.messages.first().find { it.id == messageId && it.failed } ?: return@launchRequest
             repository.delete(failed.id)
-            val message = repository.add(Sender.CHILD, failed.text, clock.instant())
-            replyTo(message)
+            addChildMessageAndReply(failed.text)
         }
     }
 
@@ -109,28 +105,33 @@ class ChatViewModel(
     private fun requestGreeting() {
         launchRequest {
             val result = try {
-                ai.reply(systemPromptRepository.systemPrompt.first(), emptyList())
+                askAi(emptyList())
             } catch (e: CancellationException) {
                 local.update { it.copy(greetingFailed = true) }
                 throw e
             }
             when (result) {
-                is AiResult.Success -> repository.add(Sender.PIPPI, result.text, clock.instant())
+                is AiResult.Success -> addPippiMessage(result.text)
                 AiResult.Blocked, AiResult.Failure -> local.update { it.copy(greetingFailed = true, showsNotice = true) }
             }
         }
     }
 
+    private suspend fun addChildMessageAndReply(text: String) {
+        val message = repository.add(Sender.CHILD, text, clock.instant())
+        replyTo(message)
+    }
+
     private suspend fun replyTo(message: ChatMessage) {
         val history = repository.messages.first().takeLast(HISTORY_LIMIT)
         val result = try {
-            ai.reply(systemPromptRepository.systemPrompt.first(), history)
+            askAi(history)
         } catch (e: CancellationException) {
             withContext(NonCancellable) { repository.markFailed(message.id, failed = true) }
             throw e
         }
         when (result) {
-            is AiResult.Success -> repository.add(Sender.PIPPI, result.text, clock.instant())
+            is AiResult.Success -> addPippiMessage(result.text)
             AiResult.Failure -> {
                 repository.markFailed(message.id, failed = true)
                 local.update { it.copy(showsNotice = true) }
@@ -140,6 +141,13 @@ class ChatViewModel(
                 local.update { it.copy(input = message.text, showsNotice = true) }
             }
         }
+    }
+
+    private suspend fun askAi(history: List<ChatMessage>): AiResult =
+        ai.reply(systemPromptRepository.systemPrompt.first(), history)
+
+    private suspend fun addPippiMessage(text: String) {
+        repository.add(Sender.PIPPI, text, clock.instant())
     }
 
     private fun launchRequest(block: suspend () -> Unit) {
