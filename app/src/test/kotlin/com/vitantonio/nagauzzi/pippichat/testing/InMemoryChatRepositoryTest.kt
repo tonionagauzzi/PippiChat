@@ -1,4 +1,4 @@
-package com.vitantonio.nagauzzi.pippichat.repository
+package com.vitantonio.nagauzzi.pippichat.testing
 
 import com.vitantonio.nagauzzi.pippichat.model.Sender
 import kotlinx.coroutines.flow.first

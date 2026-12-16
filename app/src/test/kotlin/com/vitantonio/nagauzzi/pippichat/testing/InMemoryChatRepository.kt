@@ -1,7 +1,8 @@
-package com.vitantonio.nagauzzi.pippichat.repository
+package com.vitantonio.nagauzzi.pippichat.testing
 
 import com.vitantonio.nagauzzi.pippichat.model.ChatMessage
 import com.vitantonio.nagauzzi.pippichat.model.Sender
+import com.vitantonio.nagauzzi.pippichat.repository.ChatRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update

@@ -1,13 +1,21 @@
 package com.vitantonio.nagauzzi.pippichat
 
+import android.content.Context
+import androidx.room3.Room
 import com.vitantonio.nagauzzi.pippichat.ai.FakePippiAi
 import com.vitantonio.nagauzzi.pippichat.ai.PippiAi
+import com.vitantonio.nagauzzi.pippichat.database.PippiChatDatabase
 import com.vitantonio.nagauzzi.pippichat.repository.ChatRepository
-import com.vitantonio.nagauzzi.pippichat.repository.InMemoryChatRepository
+import com.vitantonio.nagauzzi.pippichat.repository.RoomChatRepository
 import java.time.Clock
 
-class AppContainer {
-    val chatRepository: ChatRepository = InMemoryChatRepository()
+class AppContainer(
+    context: Context,
+) {
+    private val database: PippiChatDatabase =
+        Room.databaseBuilder<PippiChatDatabase>(context, "pippi_chat.db").build()
+
+    val chatRepository: ChatRepository = RoomChatRepository(database.chatMessageDao())
     val pippiAi: PippiAi = FakePippiAi()
     val clock: Clock = Clock.systemDefaultZone()
 }
