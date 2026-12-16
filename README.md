@@ -98,9 +98,11 @@
 - 使う時間や回数の歯止め
 - タブレット対応
 
+## 動かすには
+
+- Firebase のプロジェクトで AI Logic の Gemini Developer API を設定し、`google-services.json` を `app/` に置きます
+- アプリを入れた端末ごとに、App Check のデバッグトークンを Firebase コンソールに登録します。アプリを入れ直すとトークンは変わります
+
 ## 開発上の注意
 
-- このリポジトリは公開です。Firebase の設定ファイルはコミットしないでください
-- 端末でアプリを起動すると、logcat に「Firebase App Check debug token: 」に続けて App Check のデバッグトークンが出ます。`adb logcat -d | grep "App Check debug token"` で確かめられます。アプリを入れ直すとトークンは変わります
-- Firebase コンソールの「Security」＞「App Check」＞「Apps」タブで、このアプリの右端のメニューから「Manage debug tokens」を開き、確かめたトークンを登録します。使う端末ごとに登録してください
-- デバッグトークンは、知られると、このアプリになりすまして Gemini API を呼ばれるおそれがあります。コミットや共有はせず、使わなくなった端末のトークンはコンソールから消してください
+- このリポジトリは公開です。Firebase の設定ファイルとデバッグトークンはコミットしないでください
