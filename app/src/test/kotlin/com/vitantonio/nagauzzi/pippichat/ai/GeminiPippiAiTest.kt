@@ -59,6 +59,9 @@ class GeminiPippiAiTest {
 
     private fun Content.texts() = parts.filterIsInstance<TextPart>().map { it.text }
 
+    private suspend fun replyWith(generate: () -> GenerateContentResponse): AiResult =
+        GeminiPippiAi(RecordingGeminiClient(generate)).reply("プロンプト", emptyList())
+
     @Test
     fun passesSystemPromptAndAsksForGreetingWhenHistoryIsEmpty() = runTest {
         val client = RecordingGeminiClient { response("やっほー") }
@@ -117,67 +120,49 @@ class GeminiPippiAiTest {
 
     @Test
     fun returnsTrimmedTextOnSuccess() = runTest {
-        val ai = GeminiPippiAi(RecordingGeminiClient { response("やっほー！\n") })
-
-        assertEquals(AiResult.Success("やっほー！"), ai.reply("プロンプト", emptyList()))
+        assertEquals(AiResult.Success("やっほー！"), replyWith { response("やっほー！\n") })
     }
 
     @Test
     fun returnsFailureWhenReplyIsBlank() = runTest {
-        val ai = GeminiPippiAi(RecordingGeminiClient { response(" ") })
-
-        assertEquals(AiResult.Failure, ai.reply("プロンプト", emptyList()))
+        assertEquals(AiResult.Failure, replyWith { response(" ") })
     }
 
     @Test
     fun returnsFailureWhenReplyHasNoText() = runTest {
-        val ai = GeminiPippiAi(RecordingGeminiClient { response(null) })
-
-        assertEquals(AiResult.Failure, ai.reply("プロンプト", emptyList()))
+        assertEquals(AiResult.Failure, replyWith { response(null) })
     }
 
     @Test
     fun returnsBlockedWhenResponseFinishedBySafety() = runTest {
-        val ai = GeminiPippiAi(RecordingGeminiClient { response("", FinishReason.SAFETY) })
-
-        assertEquals(AiResult.Blocked, ai.reply("プロンプト", emptyList()))
+        assertEquals(AiResult.Blocked, replyWith { response("", FinishReason.SAFETY) })
     }
 
     @Test
     fun returnsBlockedWhenPromptIsBlocked() = runTest {
-        val ai = GeminiPippiAi(RecordingGeminiClient { throw promptBlocked() })
-
-        assertEquals(AiResult.Blocked, ai.reply("プロンプト", emptyList()))
+        assertEquals(AiResult.Blocked, replyWith { throw promptBlocked() })
     }
 
     @Test
     fun returnsBlockedWhenResponseIsStoppedBySafety() = runTest {
         val stopped = responseStopped(response("", FinishReason.SAFETY))
-        val ai = GeminiPippiAi(RecordingGeminiClient { throw stopped })
-
-        assertEquals(AiResult.Blocked, ai.reply("プロンプト", emptyList()))
+        assertEquals(AiResult.Blocked, replyWith { throw stopped })
     }
 
     @Test
     fun returnsFailureWhenResponseIsStoppedForOtherReason() = runTest {
         val stopped = responseStopped(response("やっ", FinishReason.MAX_TOKENS))
-        val ai = GeminiPippiAi(RecordingGeminiClient { throw stopped })
-
-        assertEquals(AiResult.Failure, ai.reply("プロンプト", emptyList()))
+        assertEquals(AiResult.Failure, replyWith { throw stopped })
     }
 
     @Test
     fun returnsFailureWhenRequestFails() = runTest {
-        val ai = GeminiPippiAi(RecordingGeminiClient { throw IOException("offline") })
-
-        assertEquals(AiResult.Failure, ai.reply("プロンプト", emptyList()))
+        assertEquals(AiResult.Failure, replyWith { throw IOException("offline") })
     }
 
     @Test
     fun rethrowsCancellation() = runTest {
-        val ai = GeminiPippiAi(RecordingGeminiClient { throw CancellationException("cancelled") })
-
-        val thrown = runCatching { ai.reply("プロンプト", emptyList()) }.exceptionOrNull()
+        val thrown = runCatching { replyWith { throw CancellationException("cancelled") } }.exceptionOrNull()
 
         assertTrue(thrown is CancellationException)
     }
