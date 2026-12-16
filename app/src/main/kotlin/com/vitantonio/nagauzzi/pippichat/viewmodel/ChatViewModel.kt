@@ -127,13 +127,13 @@ class ChatViewModel(
         val result = try {
             askAi(history)
         } catch (e: CancellationException) {
-            withContext(NonCancellable) { repository.markFailed(message.id, failed = true) }
+            withContext(NonCancellable) { repository.markFailed(message.id) }
             throw e
         }
         when (result) {
             is AiResult.Success -> addPippiMessage(result.text)
             AiResult.Failure -> {
-                repository.markFailed(message.id, failed = true)
+                repository.markFailed(message.id)
                 local.update { it.copy(showsNotice = true) }
             }
             AiResult.Blocked -> {

@@ -20,9 +20,9 @@ class InMemoryChatRepository : ChatRepository {
         return message
     }
 
-    override suspend fun markFailed(id: Long, failed: Boolean) {
+    override suspend fun markFailed(id: Long) {
         state.update { messages ->
-            messages.map { if (it.id == id) it.copy(failed = failed) else it }
+            messages.map { if (it.id == id) it.copy(failed = true) else it }
         }
     }
 

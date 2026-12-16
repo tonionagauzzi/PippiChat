@@ -21,8 +21,8 @@ class RoomChatRepository(
         return entity.copy(id = id).toChatMessage()
     }
 
-    override suspend fun markFailed(id: Long, failed: Boolean) {
-        dao.updateFailed(id, failed)
+    override suspend fun markFailed(id: Long) {
+        dao.markFailed(id)
     }
 
     override suspend fun delete(id: Long) {

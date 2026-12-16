@@ -10,7 +10,7 @@ interface ChatRepository {
 
     suspend fun add(sender: Sender, text: String, sentAt: Instant): ChatMessage
 
-    suspend fun markFailed(id: Long, failed: Boolean)
+    suspend fun markFailed(id: Long)
 
     suspend fun delete(id: Long)
 

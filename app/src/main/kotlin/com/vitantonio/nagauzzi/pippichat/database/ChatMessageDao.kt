@@ -14,8 +14,8 @@ interface ChatMessageDao {
     @Insert
     suspend fun insert(message: ChatMessageEntity): Long
 
-    @Query("UPDATE chat_messages SET failed = :failed WHERE id = :id")
-    suspend fun updateFailed(id: Long, failed: Boolean)
+    @Query("UPDATE chat_messages SET failed = 1 WHERE id = :id")
+    suspend fun markFailed(id: Long)
 
     @Query("DELETE FROM chat_messages WHERE id = :id")
     suspend fun delete(id: Long)

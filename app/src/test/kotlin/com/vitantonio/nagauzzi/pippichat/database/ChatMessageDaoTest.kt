@@ -56,15 +56,13 @@ class ChatMessageDaoTest {
     }
 
     @Test
-    fun updateFailedChangesOnlyTheTargetMessage() = runTest {
+    fun markFailedChangesOnlyTheTargetMessage() = runTest {
         val first = dao.insert(entity("あ"))
         val second = dao.insert(entity("い"))
 
-        dao.updateFailed(second, failed = true)
-        assertEquals(listOf(false, true), dao.observeAll().first().map { it.failed })
+        dao.markFailed(second)
 
-        dao.updateFailed(second, failed = false)
-        assertEquals(listOf(false, false), dao.observeAll().first().map { it.failed })
+        assertEquals(listOf(false, true), dao.observeAll().first().map { it.failed })
         assertEquals(listOf(first, second), dao.observeAll().first().map { it.id })
     }
 
@@ -97,7 +95,7 @@ class ChatMessageDaoTest {
         val id = dao.insert(entity("あ"))
         assertEquals(listOf("あ"), emissions.receive().map { it.text })
 
-        dao.updateFailed(id, failed = true)
+        dao.markFailed(id)
         assertTrue(emissions.receive().single().failed)
 
         dao.delete(id)

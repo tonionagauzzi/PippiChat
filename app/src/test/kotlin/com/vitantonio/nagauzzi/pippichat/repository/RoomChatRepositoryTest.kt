@@ -11,7 +11,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -61,16 +60,14 @@ class RoomChatRepositoryTest {
     }
 
     @Test
-    fun markFailedSetsAndClearsTheMark() = runTest {
+    fun markFailedSetsTheMark() = runTest {
         val repository = RoomChatRepository(openInMemory().chatMessageDao())
         val first = repository.add(Sender.CHILD, "あ", time)
         val second = repository.add(Sender.CHILD, "い", time)
 
-        repository.markFailed(second.id, failed = true)
-        assertEquals(listOf(first, second.copy(failed = true)), repository.messages.first())
+        repository.markFailed(second.id)
 
-        repository.markFailed(second.id, failed = false)
-        assertEquals(listOf(first, second), repository.messages.first())
+        assertEquals(listOf(first, second.copy(failed = true)), repository.messages.first())
     }
 
     @Test
@@ -101,7 +98,7 @@ class RoomChatRepositoryTest {
         val before = RoomChatRepository(firstDatabase.chatMessageDao())
         val greeting = before.add(Sender.PIPPI, "やっほー", time)
         val failed = before.add(Sender.CHILD, "こんにちは", time.plusSeconds(1))
-        before.markFailed(failed.id, failed = true)
+        before.markFailed(failed.id)
         firstDatabase.close()
         openDatabases -= firstDatabase
 
@@ -120,11 +117,8 @@ class RoomChatRepositoryTest {
         val message = repository.add(Sender.CHILD, "あ", time)
         assertEquals(listOf(message), emissions.receive())
 
-        repository.markFailed(message.id, failed = true)
+        repository.markFailed(message.id)
         assertTrue(emissions.receive().single().failed)
-
-        repository.markFailed(message.id, failed = false)
-        assertFalse(emissions.receive().single().failed)
 
         repository.add(Sender.PIPPI, "やっほー", time)
         assertEquals(2, emissions.receive().size)
