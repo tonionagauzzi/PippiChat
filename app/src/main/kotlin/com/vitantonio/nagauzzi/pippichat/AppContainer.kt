@@ -1,12 +1,16 @@
 package com.vitantonio.nagauzzi.pippichat
 
 import android.content.Context
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room3.Room
 import com.vitantonio.nagauzzi.pippichat.ai.FakePippiAi
 import com.vitantonio.nagauzzi.pippichat.ai.PippiAi
 import com.vitantonio.nagauzzi.pippichat.database.PippiChatDatabase
 import com.vitantonio.nagauzzi.pippichat.repository.ChatRepository
+import com.vitantonio.nagauzzi.pippichat.repository.DataStoreSystemPromptRepository
 import com.vitantonio.nagauzzi.pippichat.repository.RoomChatRepository
+import com.vitantonio.nagauzzi.pippichat.repository.SystemPromptRepository
 import java.time.Clock
 
 class AppContainer(
@@ -16,6 +20,9 @@ class AppContainer(
         Room.databaseBuilder<PippiChatDatabase>(context, "pippi_chat.db").build()
 
     val chatRepository: ChatRepository = RoomChatRepository(database.chatMessageDao())
+    val systemPromptRepository: SystemPromptRepository = DataStoreSystemPromptRepository(
+        PreferenceDataStoreFactory.create(produceFile = { context.preferencesDataStoreFile("settings") })
+    )
     val pippiAi: PippiAi = FakePippiAi()
     val clock: Clock = Clock.systemDefaultZone()
 }

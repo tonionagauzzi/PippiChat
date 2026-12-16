@@ -3,15 +3,16 @@ package com.vitantonio.nagauzzi.pippichat.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vitantonio.nagauzzi.pippichat.ai.AiResult
-import com.vitantonio.nagauzzi.pippichat.ai.DEFAULT_SYSTEM_PROMPT
 import com.vitantonio.nagauzzi.pippichat.ai.PippiAi
 import com.vitantonio.nagauzzi.pippichat.model.ChatMessage
 import com.vitantonio.nagauzzi.pippichat.model.Sender
 import com.vitantonio.nagauzzi.pippichat.repository.ChatRepository
+import com.vitantonio.nagauzzi.pippichat.repository.SystemPromptRepository
 import com.vitantonio.nagauzzi.pippichat.view.model.buildChatListItems
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -28,7 +29,7 @@ class ChatViewModel(
     private val repository: ChatRepository,
     private val ai: PippiAi,
     private val clock: Clock,
-    private val systemPrompt: String = DEFAULT_SYSTEM_PROMPT,
+    private val systemPromptRepository: SystemPromptRepository,
 ) : ViewModel() {
     private data class LocalState(
         val input: String = "",
@@ -39,6 +40,7 @@ class ChatViewModel(
 
     private val local = MutableStateFlow(LocalState())
     private var requestJob: Job? = null
+    private var resetJob: Job? = null
 
     val uiState: StateFlow<ChatUiState> = combine(repository.messages, local) { messages, local ->
         ChatUiState(
@@ -87,6 +89,16 @@ class ChatViewModel(
         requestGreeting()
     }
 
+    fun resetHistory() {
+        if (resetJob?.isActive == true) return
+        resetJob = viewModelScope.launch {
+            requestJob?.cancelAndJoin()
+            repository.deleteAll()
+            local.update { it.copy(showsNotice = false, greetingFailed = false) }
+            requestGreeting()
+        }
+    }
+
     fun cancel() {
         requestJob?.cancel()
     }
@@ -94,7 +106,7 @@ class ChatViewModel(
     private fun requestGreeting() {
         launchRequest {
             val result = try {
-                ai.reply(systemPrompt, emptyList())
+                ai.reply(systemPromptRepository.systemPrompt.first(), emptyList())
             } catch (e: CancellationException) {
                 local.update { it.copy(greetingFailed = true) }
                 throw e
@@ -109,7 +121,7 @@ class ChatViewModel(
     private suspend fun replyTo(message: ChatMessage) {
         val history = repository.messages.first().takeLast(HISTORY_LIMIT)
         val result = try {
-            ai.reply(systemPrompt, history)
+            ai.reply(systemPromptRepository.systemPrompt.first(), history)
         } catch (e: CancellationException) {
             withContext(NonCancellable) { repository.markFailed(message.id, failed = true) }
             throw e

@@ -4,6 +4,7 @@ import com.vitantonio.nagauzzi.pippichat.ai.AiResult
 import com.vitantonio.nagauzzi.pippichat.ai.DEFAULT_SYSTEM_PROMPT
 import com.vitantonio.nagauzzi.pippichat.model.Sender
 import com.vitantonio.nagauzzi.pippichat.testing.InMemoryChatRepository
+import com.vitantonio.nagauzzi.pippichat.testing.InMemorySystemPromptRepository
 import com.vitantonio.nagauzzi.pippichat.testing.MainDispatcherRule
 import com.vitantonio.nagauzzi.pippichat.testing.MutableClock
 import com.vitantonio.nagauzzi.pippichat.testing.ScriptedPippiAi
@@ -28,8 +29,9 @@ class ChatViewModelTest {
     private val clock = MutableClock(Instant.parse("2026-12-16T01:00:00Z"))
     private val repository = InMemoryChatRepository()
     private val ai = ScriptedPippiAi()
+    private val systemPromptRepository = InMemorySystemPromptRepository()
 
-    private fun createViewModel() = ChatViewModel(repository, ai, clock)
+    private fun createViewModel() = ChatViewModel(repository, ai, clock, systemPromptRepository)
 
     private fun ChatViewModel.bubbles() = uiState.value.items.filterIsInstance<ChatListItem.Bubble>()
 
@@ -360,5 +362,108 @@ class ChatViewModelTest {
             ).label
         )
         assertEquals("00:30", viewModel.bubbles().single().time)
+    }
+
+    @Test
+    fun replyAfterSavingAPromptUsesTheNewPrompt() = runTest {
+        val viewModel = createViewModelAfterGreeting()
+
+        systemPromptRepository.save("あたらしい プロンプト")
+        sendText(viewModel, "こんにちは")
+
+        assertEquals("あたらしい プロンプト", ai.calls.last().systemPrompt)
+    }
+
+    @Test
+    fun firstMessageUsesTheSavedPrompt() = runTest {
+        systemPromptRepository.save("あたらしい プロンプト")
+
+        createViewModel()
+        runCurrent()
+
+        assertEquals("あたらしい プロンプト", ai.calls.single().systemPrompt)
+    }
+
+    @Test
+    fun savingAPromptKeepsTheHistory() = runTest {
+        val viewModel = createViewModelAfterGreeting()
+        sendText(viewModel, "こんにちは")
+        ai.respond(AiResult.Success("こんにちは！"))
+        runCurrent()
+
+        systemPromptRepository.save("あたらしい プロンプト")
+        runCurrent()
+
+        assertEquals(listOf("やっほー", "こんにちは", "こんにちは！"), viewModel.bubbles().map { it.text })
+    }
+
+    @Test
+    fun resetClearsTheHistoryAndAsksForTheFirstMessage() = runTest {
+        val viewModel = createViewModelAfterGreeting()
+        sendText(viewModel, "こんにちは")
+        ai.respond(AiResult.Success("こんにちは！"))
+        runCurrent()
+
+        viewModel.resetHistory()
+        runCurrent()
+
+        assertTrue(repository.messages.first().isEmpty())
+        assertTrue(viewModel.uiState.value.isWaitingReply)
+        assertEquals(emptyList<Any>(), ai.calls.last().history)
+
+        ai.respond(AiResult.Success("また あえたね"))
+        runCurrent()
+
+        assertEquals(listOf("また あえたね"), viewModel.bubbles().map { it.text })
+        assertFalse(viewModel.uiState.value.isWaitingReply)
+    }
+
+    @Test
+    fun resetWhileWaitingDropsThePendingReply() = runTest {
+        val viewModel = createViewModelAfterGreeting()
+        sendText(viewModel, "こんにちは")
+        val pending = ai.calls.last()
+
+        viewModel.resetHistory()
+        runCurrent()
+        pending.result.complete(AiResult.Success("おそい へんじ"))
+        runCurrent()
+
+        assertTrue(repository.messages.first().isEmpty())
+        assertTrue(viewModel.uiState.value.isWaitingReply)
+        assertFalse(viewModel.uiState.value.showsGreetingRetry)
+        assertEquals(emptyList<Any>(), ai.calls.last().history)
+    }
+
+    @Test
+    fun resetClearsTheNoticeAndRetry() = runTest {
+        val viewModel = createViewModel()
+        runCurrent()
+        ai.respond(AiResult.Failure)
+        runCurrent()
+
+        viewModel.resetHistory()
+        runCurrent()
+
+        assertFalse(viewModel.uiState.value.showsNotice)
+        assertFalse(viewModel.uiState.value.showsGreetingRetry)
+        assertEquals(2, ai.calls.size)
+    }
+
+    @Test
+    fun historyEmptiedByBlockDoesNotAskForTheFirstMessage() = runTest {
+        val viewModel = createViewModel()
+        runCurrent()
+        ai.respond(AiResult.Failure)
+        runCurrent()
+        sendText(viewModel, "わるいことば")
+
+        ai.respond(AiResult.Blocked)
+        runCurrent()
+
+        assertTrue(repository.messages.first().isEmpty())
+        assertEquals(2, ai.calls.size)
+        assertFalse(viewModel.uiState.value.isWaitingReply)
+        assertEquals("わるいことば", viewModel.uiState.value.input)
     }
 }

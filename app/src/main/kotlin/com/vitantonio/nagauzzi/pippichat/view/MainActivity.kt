@@ -24,7 +24,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             PippiChatTheme {
                 val viewModel = viewModel {
-                    ChatViewModel(container.chatRepository, container.pippiAi, container.clock)
+                    ChatViewModel(container.chatRepository, container.pippiAi, container.clock, container.systemPromptRepository)
                 }
                 // 設定画面への遷移は第 3 段階でつなぐ
                 ChatScreen(viewModel = viewModel, onSettingsClick = {})
