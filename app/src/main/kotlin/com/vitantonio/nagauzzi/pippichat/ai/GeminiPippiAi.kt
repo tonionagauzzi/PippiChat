@@ -1,0 +1,57 @@
+package com.vitantonio.nagauzzi.pippichat.ai
+
+import com.google.firebase.ai.type.Content
+import com.google.firebase.ai.type.FinishReason
+import com.google.firebase.ai.type.GenerateContentResponse
+import com.google.firebase.ai.type.PromptBlockedException
+import com.google.firebase.ai.type.ResponseStoppedException
+import com.google.firebase.ai.type.content
+import com.vitantonio.nagauzzi.pippichat.model.ChatMessage
+import com.vitantonio.nagauzzi.pippichat.model.Sender
+import kotlin.coroutines.cancellation.CancellationException
+
+class GeminiPippiAi(
+    private val client: GeminiClient,
+) : PippiAi {
+    override suspend fun reply(systemPrompt: String, history: List<ChatMessage>): AiResult {
+        val response = try {
+            client.generate(systemPrompt, history.toContents())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: PromptBlockedException) {
+            return AiResult.Blocked
+        } catch (e: ResponseStoppedException) {
+            return if (e.response.isStoppedBySafety()) AiResult.Blocked else AiResult.Failure
+        } catch (e: Exception) {
+            return AiResult.Failure
+        }
+        if (response.isStoppedBySafety()) return AiResult.Blocked
+        val text = response.text?.trim()
+        return if (text.isNullOrEmpty()) AiResult.Failure else AiResult.Success(text)
+    }
+
+    private fun GenerateContentResponse.isStoppedBySafety(): Boolean =
+        candidates.any { it.finishReason == FinishReason.SAFETY }
+
+    private fun List<ChatMessage>.toContents(): List<Content> {
+        // Gemini は利用者の発言なしでは返事を作れないので、最初の 1 通を作らせる指示を利用者の発言として送る。
+        // 先頭がぴっぴの最初の 1 通のときも、その問いかけを文脈に残したまま会話を利用者の発言から始めるため、同じ指示を前に補う
+        val turns = mutableListOf<Pair<String, MutableList<String>>>()
+        if (firstOrNull()?.sender != Sender.CHILD) {
+            turns += ROLE_USER to mutableListOf(GREETING_INSTRUCTION)
+        }
+        for (message in this) {
+            val role = if (message.sender == Sender.CHILD) ROLE_USER else ROLE_MODEL
+            // 返事のないままの子どもの発言が続くと同じ役割が並ぶので、1 つの発言にまとめる
+            val last = turns.lastOrNull()
+            if (last?.first == role) last.second += message.text else turns += role to mutableListOf(message.text)
+        }
+        return turns.map { (role, texts) -> content(role) { texts.forEach { text(it) } } }
+    }
+
+    companion object {
+        const val GREETING_INSTRUCTION = "（ここから会話を始めます。あなたから最初のあいさつをして、話しかけてください）"
+        private const val ROLE_USER = "user"
+        private const val ROLE_MODEL = "model"
+    }
+}
