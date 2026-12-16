@@ -1,6 +1,5 @@
 package com.vitantonio.nagauzzi.pippichat.view.composable
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Scaffold
@@ -18,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -82,13 +79,11 @@ fun ChatContent(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     if (state.showsNotice) {
-                        Text(
+                        RoundLabel(
                             text = stringResource(R.string.reply_failed_notice),
-                            color = Color.White,
+                            background = NoticeBackground,
                             fontSize = 13.sp,
-                            modifier = Modifier
-                                .background(NoticeBackground, RoundedCornerShape(50))
-                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                            padding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
                         )
                     }
                     if (state.showsGreetingRetry) {

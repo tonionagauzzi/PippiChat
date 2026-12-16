@@ -54,8 +54,6 @@ jobs:
           }
           EOF
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
       - name: Check and test with Gradle
         env:
           TZ: "Asia/Tokyo"

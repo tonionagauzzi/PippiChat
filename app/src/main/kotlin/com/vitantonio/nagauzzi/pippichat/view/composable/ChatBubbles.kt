@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vitantonio.nagauzzi.pippichat.R
@@ -81,15 +83,25 @@ fun ChildMessageRow(text: String, time: String, failed: Boolean, onResend: () ->
 @Composable
 fun DateSeparatorLabel(label: String, modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Text(
+        RoundLabel(
             text = label,
-            color = Color.White,
+            background = DateSeparatorBackground,
             fontSize = 12.sp,
-            modifier = Modifier
-                .background(DateSeparatorBackground, RoundedCornerShape(50))
-                .padding(horizontal = 12.dp, vertical = 2.dp)
+            padding = PaddingValues(horizontal = 12.dp, vertical = 2.dp)
         )
     }
+}
+
+@Composable
+internal fun RoundLabel(text: String, background: Color, fontSize: TextUnit, padding: PaddingValues) {
+    Text(
+        text = text,
+        color = Color.White,
+        fontSize = fontSize,
+        modifier = Modifier
+            .background(background, CircleShape)
+            .padding(padding)
+    )
 }
 
 @Composable
