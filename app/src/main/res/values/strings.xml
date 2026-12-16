@@ -9,4 +9,18 @@
     <string name="waiting_reply">……</string>
     <string name="reply_failed_notice">おへんじ できなかったよ</string>
     <string name="retry_greeting">もういちど</string>
+    <string name="settings_title">設定</string>
+    <string name="settings_back">戻る</string>
+    <string name="settings_prompt_label">AI に渡すプロンプト</string>
+    <string name="settings_save">保存</string>
+    <string name="settings_saved">保存しました</string>
+    <string name="settings_reset_history">履歴をリセット</string>
+    <string name="settings_reset_confirm_title">履歴をリセットしますか？</string>
+    <string name="settings_reset_confirm_message">会話の履歴をすべて消します。元には戻せません。</string>
+    <string name="settings_reset_confirm">リセット</string>
+    <string name="settings_reset_cancel">キャンセル</string>
+    <string name="settings_auth_title">設定画面を開く</string>
+    <string name="screen_lock_required_title">画面ロックが設定されていません</string>
+    <string name="screen_lock_required_message">設定画面を開くには、端末の設定で画面ロックに PIN、パターン、パスワードのどれかを設定してください。</string>
+    <string name="screen_lock_required_close">閉じる</string>
 </resources>
