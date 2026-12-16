@@ -1,0 +1,9 @@
+package com.vitantonio.nagauzzi.pippichat.database
+
+import androidx.room3.Database
+import androidx.room3.RoomDatabase
+
+@Database(entities = [ChatMessageEntity::class], version = 1, exportSchema = true)
+abstract class PippiChatDatabase : RoomDatabase() {
+    abstract fun chatMessageDao(): ChatMessageDao
+}

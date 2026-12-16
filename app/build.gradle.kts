@@ -1,7 +1,9 @@
 plugins {
     id("com.android.application")
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.ksp.gradle.plugin)
     alias(libs.plugins.ktlint.plugin)
+    alias(libs.plugins.room3.gradle.plugin)
 }
 
 @Suppress("UnstableApiUsage")
@@ -26,6 +28,15 @@ android {
         versionCode = 1
         versionName = "1.0"
     }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
+}
+
+room3 {
+    schemaDirectory("$projectDir/schemas")
 }
 
 dependencies {
@@ -36,6 +47,9 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewModel.compose)
+    implementation(libs.androidx.room3.runtime)
+    ksp(libs.androidx.room3.compiler)
     testImplementation(libs.junit4)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
 }

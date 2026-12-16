@@ -1,0 +1,20 @@
+package com.vitantonio.nagauzzi.pippichat.database
+
+import androidx.room3.Entity
+import androidx.room3.PrimaryKey
+import com.vitantonio.nagauzzi.pippichat.model.ChatMessage
+import com.vitantonio.nagauzzi.pippichat.model.Sender
+import java.time.Instant
+
+@Entity(tableName = "chat_messages")
+data class ChatMessageEntity(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
+    val sender: Sender,
+    val text: String,
+    val sentAtEpochMilli: Long,
+    val failed: Boolean,
+)
+
+fun ChatMessageEntity.toChatMessage(): ChatMessage =
+    ChatMessage(id, sender, text, Instant.ofEpochMilli(sentAtEpochMilli), failed)
