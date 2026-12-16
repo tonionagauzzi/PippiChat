@@ -74,7 +74,7 @@ fun ChatContent(
         containerColor = ChatBackground
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            MessageList(state = state, onResend = onResend)
+            MessageList(items = state.items, isWaitingReply = state.isWaitingReply, onResend = onResend)
             if (state.showsNotice || state.showsGreetingRetry) {
                 Column(
                     modifier = Modifier.align(Alignment.Center),
@@ -106,7 +106,7 @@ fun ChatContent(
 }
 
 @Composable
-private fun MessageList(state: ChatUiState, onResend: (Long) -> Unit) {
+private fun MessageList(items: List<ChatListItem>, isWaitingReply: Boolean, onResend: (Long) -> Unit) {
     // 下から積むと、新しい吹き出しやキーボードの表示で末尾が隠れない
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -114,12 +114,12 @@ private fun MessageList(state: ChatUiState, onResend: (Long) -> Unit) {
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        if (state.isWaitingReply) {
+        if (isWaitingReply) {
             item(key = "waiting") {
                 PippiMessageRow(text = stringResource(R.string.waiting_reply), time = null)
             }
         }
-        items(state.items.asReversed(), key = { it.key }) { item ->
+        items(items.asReversed(), key = { it.key }) { item ->
             when (item) {
                 is ChatListItem.DateSeparator -> DateSeparatorLabel(item.label)
                 is ChatListItem.Bubble -> when (item.sender) {

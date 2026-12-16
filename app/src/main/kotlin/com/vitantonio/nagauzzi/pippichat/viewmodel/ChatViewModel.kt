@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -42,13 +43,15 @@ class ChatViewModel(
     private var requestJob: Job? = null
     private var resetJob: Job? = null
 
-    val uiState: StateFlow<ChatUiState> = combine(repository.messages, local) { messages, local ->
+    private val items = repository.messages.map { buildChatListItems(it, clock.zone) }
+
+    val uiState: StateFlow<ChatUiState> = combine(items, local) { items, local ->
         ChatUiState(
-            items = buildChatListItems(messages, clock.zone),
+            items = items,
             input = local.input,
             isWaitingReply = local.isWaitingReply,
             showsNotice = local.showsNotice,
-            showsGreetingRetry = local.greetingFailed && messages.isEmpty()
+            showsGreetingRetry = local.greetingFailed && items.isEmpty()
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, ChatUiState())
 
