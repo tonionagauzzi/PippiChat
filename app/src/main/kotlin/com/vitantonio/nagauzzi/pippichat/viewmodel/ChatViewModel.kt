@@ -1,0 +1,149 @@
+package com.vitantonio.nagauzzi.pippichat.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.vitantonio.nagauzzi.pippichat.ai.AiResult
+import com.vitantonio.nagauzzi.pippichat.ai.DEFAULT_SYSTEM_PROMPT
+import com.vitantonio.nagauzzi.pippichat.ai.PippiAi
+import com.vitantonio.nagauzzi.pippichat.model.ChatMessage
+import com.vitantonio.nagauzzi.pippichat.model.Sender
+import com.vitantonio.nagauzzi.pippichat.repository.ChatRepository
+import com.vitantonio.nagauzzi.pippichat.view.model.buildChatListItems
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.Clock
+import kotlin.coroutines.cancellation.CancellationException
+
+class ChatViewModel(
+    private val repository: ChatRepository,
+    private val ai: PippiAi,
+    private val clock: Clock,
+    private val systemPrompt: String = DEFAULT_SYSTEM_PROMPT,
+) : ViewModel() {
+    private data class LocalState(
+        val input: String = "",
+        val isWaitingReply: Boolean = false,
+        val showsNotice: Boolean = false,
+        val greetingFailed: Boolean = false,
+    )
+
+    private val local = MutableStateFlow(LocalState())
+    private var requestJob: Job? = null
+
+    val uiState: StateFlow<ChatUiState> = combine(repository.messages, local) { messages, local ->
+        ChatUiState(
+            items = buildChatListItems(messages, clock.zone),
+            input = local.input,
+            isWaitingReply = local.isWaitingReply,
+            showsNotice = local.showsNotice,
+            showsGreetingRetry = local.greetingFailed && messages.isEmpty()
+        )
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, ChatUiState())
+
+    init {
+        viewModelScope.launch {
+            if (repository.messages.first().isEmpty()) {
+                requestGreeting()
+            }
+        }
+    }
+
+    fun onInputChange(text: String) {
+        local.update { it.copy(input = text.limitCodePoints(MAX_INPUT_LENGTH)) }
+    }
+
+    fun send() {
+        val text = local.value.input
+        if (local.value.isWaitingReply || text.isBlank()) return
+        local.update { it.copy(input = "") }
+        launchRequest {
+            val message = repository.add(Sender.CHILD, text, clock.instant())
+            replyTo(message)
+        }
+    }
+
+    fun resend(messageId: Long) {
+        if (local.value.isWaitingReply) return
+        launchRequest {
+            val failed = repository.messages.first().find { it.id == messageId && it.failed } ?: return@launchRequest
+            repository.delete(failed.id)
+            val message = repository.add(Sender.CHILD, failed.text, clock.instant())
+            replyTo(message)
+        }
+    }
+
+    fun retryGreeting() {
+        if (local.value.isWaitingReply || !local.value.greetingFailed) return
+        requestGreeting()
+    }
+
+    fun cancel() {
+        requestJob?.cancel()
+    }
+
+    private fun requestGreeting() {
+        launchRequest {
+            val result = try {
+                ai.reply(systemPrompt, emptyList())
+            } catch (e: CancellationException) {
+                local.update { it.copy(greetingFailed = true) }
+                throw e
+            }
+            when (result) {
+                is AiResult.Success -> repository.add(Sender.PIPPI, result.text, clock.instant())
+                AiResult.Blocked, AiResult.Failure -> local.update { it.copy(greetingFailed = true, showsNotice = true) }
+            }
+        }
+    }
+
+    private suspend fun replyTo(message: ChatMessage) {
+        val history = repository.messages.first().takeLast(HISTORY_LIMIT)
+        val result = try {
+            ai.reply(systemPrompt, history)
+        } catch (e: CancellationException) {
+            withContext(NonCancellable) { repository.markFailed(message.id, failed = true) }
+            throw e
+        }
+        when (result) {
+            is AiResult.Success -> repository.add(Sender.PIPPI, result.text, clock.instant())
+            AiResult.Failure -> {
+                repository.markFailed(message.id, failed = true)
+                local.update { it.copy(showsNotice = true) }
+            }
+            AiResult.Blocked -> {
+                repository.delete(message.id)
+                local.update { it.copy(input = message.text, showsNotice = true) }
+            }
+        }
+    }
+
+    private fun launchRequest(block: suspend () -> Unit) {
+        local.update { it.copy(isWaitingReply = true, showsNotice = false, greetingFailed = false) }
+        // 送信の直後に停止を押されても吹き出しが残るよう、最初の中断までは呼び出し元のまま進める
+        requestJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                block()
+            } finally {
+                local.update { it.copy(isWaitingReply = false) }
+            }
+        }
+    }
+
+    companion object {
+        const val MAX_INPUT_LENGTH = 140
+        const val HISTORY_LIMIT = 20
+    }
+}
+
+private fun String.limitCodePoints(max: Int): String =
+    if (codePointCount(0, length) <= max) this else substring(0, offsetByCodePoints(0, max))

@@ -1,0 +1,31 @@
+package com.vitantonio.nagauzzi.pippichat.repository
+
+import com.vitantonio.nagauzzi.pippichat.model.ChatMessage
+import com.vitantonio.nagauzzi.pippichat.model.Sender
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import java.time.Instant
+
+class InMemoryChatRepository : ChatRepository {
+    private val state = MutableStateFlow(emptyList<ChatMessage>())
+    private var nextId = 1L
+
+    override val messages: StateFlow<List<ChatMessage>> = state
+
+    override suspend fun add(sender: Sender, text: String, sentAt: Instant): ChatMessage {
+        val message = ChatMessage(nextId++, sender, text, sentAt)
+        state.update { it + message }
+        return message
+    }
+
+    override suspend fun markFailed(id: Long, failed: Boolean) {
+        state.update { messages ->
+            messages.map { if (it.id == id) it.copy(failed = failed) else it }
+        }
+    }
+
+    override suspend fun delete(id: Long) {
+        state.update { messages -> messages.filterNot { it.id == id } }
+    }
+}
