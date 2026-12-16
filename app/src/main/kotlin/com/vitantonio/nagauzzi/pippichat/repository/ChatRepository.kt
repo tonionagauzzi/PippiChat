@@ -13,4 +13,6 @@ interface ChatRepository {
     suspend fun markFailed(id: Long, failed: Boolean)
 
     suspend fun delete(id: Long)
+
+    suspend fun deleteAll()
 }

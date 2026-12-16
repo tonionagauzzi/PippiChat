@@ -28,4 +28,8 @@ class InMemoryChatRepository : ChatRepository {
     override suspend fun delete(id: Long) {
         state.update { messages -> messages.filterNot { it.id == id } }
     }
+
+    override suspend fun deleteAll() {
+        state.value = emptyList()
+    }
 }

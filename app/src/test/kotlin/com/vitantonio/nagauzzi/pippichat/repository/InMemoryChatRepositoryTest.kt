@@ -46,4 +46,15 @@ class InMemoryChatRepositoryTest {
 
         assertTrue(repository.messages.first().isEmpty())
     }
+
+    @Test
+    fun deleteAllRemovesEveryMessage() = runTest {
+        val repository = InMemoryChatRepository()
+        repository.add(Sender.PIPPI, "やっほー", time)
+        repository.add(Sender.CHILD, "あ", time)
+
+        repository.deleteAll()
+
+        assertTrue(repository.messages.first().isEmpty())
+    }
 }
