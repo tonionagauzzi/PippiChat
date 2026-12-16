@@ -1,6 +1,7 @@
 plugins {
     id("com.android.application")
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.google.services)
     alias(libs.plugins.ksp.gradle.plugin)
     alias(libs.plugins.ktlint.plugin)
     alias(libs.plugins.room3.gradle.plugin)
@@ -54,6 +55,9 @@ dependencies {
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.room3.runtime)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.ai)
+    implementation(libs.firebase.appcheck.debug)
     ksp(libs.androidx.room3.compiler)
     testImplementation(libs.junit4)
     testImplementation(libs.kotlinx.coroutines.test)
