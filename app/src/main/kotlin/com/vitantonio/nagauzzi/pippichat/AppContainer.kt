@@ -4,7 +4,8 @@ import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room3.Room
-import com.vitantonio.nagauzzi.pippichat.ai.FakePippiAi
+import com.vitantonio.nagauzzi.pippichat.ai.FirebaseGeminiClient
+import com.vitantonio.nagauzzi.pippichat.ai.GeminiPippiAi
 import com.vitantonio.nagauzzi.pippichat.ai.PippiAi
 import com.vitantonio.nagauzzi.pippichat.database.PippiChatDatabase
 import com.vitantonio.nagauzzi.pippichat.repository.ChatRepository
@@ -23,6 +24,6 @@ class AppContainer(
     val systemPromptRepository: SystemPromptRepository = DataStoreSystemPromptRepository(
         PreferenceDataStoreFactory.create(produceFile = { context.preferencesDataStoreFile("settings") })
     )
-    val pippiAi: PippiAi = FakePippiAi()
+    val pippiAi: PippiAi = GeminiPippiAi(FirebaseGeminiClient())
     val clock: Clock = Clock.systemDefaultZone()
 }

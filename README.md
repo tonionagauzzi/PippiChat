@@ -101,3 +101,6 @@
 ## 開発上の注意
 
 - このリポジトリは公開です。Firebase の設定ファイルはコミットしないでください
+- 端末でアプリを起動すると、logcat のタグ `DebugAppCheckProvider` に「Enter this debug secret into the allow list in the Firebase Console for your project: 」に続けて App Check のデバッグトークンが出ます。`adb logcat -s DebugAppCheckProvider` で確かめられます
+- Firebase コンソールの「Security」＞「App Check」＞「Apps」タブで、このアプリの右端のメニューから「Manage debug tokens」を開き、確かめたトークンを登録します。使う端末ごとに登録してください
+- デバッグトークンは、知られると、このアプリになりすまして Gemini API を呼ばれるおそれがあります。コミットや共有はせず、使わなくなった端末のトークンはコンソールから消してください
