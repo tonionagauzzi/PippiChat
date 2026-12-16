@@ -1,0 +1,15 @@
+[*]
+insert_final_newline = true
+
+[*.{kt,kts}]
+ij_kotlin_allow_trailing_comma = true
+ij_kotlin_allow_trailing_comma_on_call_site = false
+
+# Composable 関数は Compose の慣習で大文字始まりにする
+ktlint_function_naming_ignore_when_annotated_with = Composable
+
+# 代入の右辺を改行させず、インデントが深くならないようにする
+ktlint_standard_multiline-expression-wrapping = disabled
+
+# 関数の複数の引数を 1 行で書けるようにする
+ktlint_standard_function-signature = disabled

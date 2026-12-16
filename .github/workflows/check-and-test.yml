@@ -1,0 +1,38 @@
+name: Check and test
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  check_and_test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+      - name: set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+      - name: Check and test with Gradle
+        env:
+          TZ: "Asia/Tokyo"
+        run: ./gradlew ktlintCheck testDebugUnitTest
+
+      - name: Save failed results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Result
+          path: |
+            ./**/build/reports/ktlint
+            ./**/build/reports/tests
+          retention-days: 30
