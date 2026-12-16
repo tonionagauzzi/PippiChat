@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ぴっぴ</string>
+    <string name="pippi_name">ぴっぴ</string>
+    <string name="settings">せってい</string>
+    <string name="send">おくる</string>
+    <string name="stop">とめる</string>
+    <string name="resend">もういちど おくる</string>
+    <string name="waiting_reply">……</string>
+    <string name="reply_failed_notice">おへんじ できなかったよ</string>
+    <string name="retry_greeting">もういちど</string>
 </resources>

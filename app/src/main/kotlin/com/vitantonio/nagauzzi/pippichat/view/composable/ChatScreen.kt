@@ -1,0 +1,175 @@
+package com.vitantonio.nagauzzi.pippichat.view.composable
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitantonio.nagauzzi.pippichat.R
+import com.vitantonio.nagauzzi.pippichat.model.Sender
+import com.vitantonio.nagauzzi.pippichat.view.model.ChatListItem
+import com.vitantonio.nagauzzi.pippichat.view.theme.ChatBackground
+import com.vitantonio.nagauzzi.pippichat.view.theme.NoticeBackground
+import com.vitantonio.nagauzzi.pippichat.view.theme.PippiChatTheme
+import com.vitantonio.nagauzzi.pippichat.view.theme.SendEnabled
+import com.vitantonio.nagauzzi.pippichat.viewmodel.ChatUiState
+import com.vitantonio.nagauzzi.pippichat.viewmodel.ChatViewModel
+import java.time.LocalDate
+
+@Composable
+fun ChatScreen(viewModel: ChatViewModel, onSettingsClick: () -> Unit) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    ChatContent(
+        state = state,
+        onInputChange = viewModel::onInputChange,
+        onSend = viewModel::send,
+        onCancel = viewModel::cancel,
+        onResend = viewModel::resend,
+        onRetryGreeting = viewModel::retryGreeting,
+        onSettingsClick = onSettingsClick
+    )
+}
+
+@Composable
+fun ChatContent(
+    state: ChatUiState,
+    onInputChange: (String) -> Unit,
+    onSend: () -> Unit,
+    onCancel: () -> Unit,
+    onResend: (Long) -> Unit,
+    onRetryGreeting: () -> Unit,
+    onSettingsClick: () -> Unit,
+) {
+    Scaffold(
+        topBar = { ChatTopBar(onSettingsClick = onSettingsClick) },
+        bottomBar = {
+            ChatInputBar(
+                input = state.input,
+                canSend = state.canSend,
+                isWaitingReply = state.isWaitingReply,
+                onInputChange = onInputChange,
+                onSend = onSend,
+                onCancel = onCancel
+            )
+        },
+        containerColor = ChatBackground
+    ) { padding ->
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            MessageList(state = state, onResend = onResend)
+            if (state.showsNotice || state.showsGreetingRetry) {
+                Column(
+                    modifier = Modifier.align(Alignment.Center),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (state.showsNotice) {
+                        Text(
+                            text = stringResource(R.string.reply_failed_notice),
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            modifier = Modifier
+                                .background(NoticeBackground, RoundedCornerShape(50))
+                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                        )
+                    }
+                    if (state.showsGreetingRetry) {
+                        Button(
+                            onClick = onRetryGreeting,
+                            colors = ButtonDefaults.buttonColors(containerColor = SendEnabled)
+                        ) {
+                            Text(stringResource(R.string.retry_greeting))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MessageList(state: ChatUiState, onResend: (Long) -> Unit) {
+    // 下から積むと、新しい吹き出しやキーボードの表示で末尾が隠れない
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        reverseLayout = true,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        if (state.isWaitingReply) {
+            item(key = "waiting") {
+                PippiMessageRow(text = stringResource(R.string.waiting_reply), time = null)
+            }
+        }
+        items(state.items.asReversed(), key = { it.key }) { item ->
+            when (item) {
+                is ChatListItem.DateSeparator -> DateSeparatorLabel(item.label)
+                is ChatListItem.Bubble -> when (item.sender) {
+                    Sender.PIPPI -> PippiMessageRow(text = item.text, time = item.time)
+                    Sender.CHILD -> ChildMessageRow(
+                        text = item.text,
+                        time = item.time,
+                        failed = item.failed,
+                        onResend = { onResend(item.id) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val previewItems = listOf(
+    ChatListItem.DateSeparator(LocalDate.of(2026, 12, 16)),
+    ChatListItem.Bubble(1, Sender.PIPPI, "やっほー！ ぴっぴだよ。きょうは なにを して あそんだの？", "18:02", failed = false),
+    ChatListItem.Bubble(2, Sender.CHILD, "こうえんで すべりだい した！", "18:03", failed = false)
+)
+
+@Composable
+private fun ChatContentPreview(state: ChatUiState) {
+    PippiChatTheme {
+        ChatContent(state, {}, {}, {}, {}, {}, {})
+    }
+}
+
+@Preview
+@Composable
+private fun ConversationPreview() {
+    ChatContentPreview(ChatUiState(items = previewItems, input = "たのしかった"))
+}
+
+@Preview
+@Composable
+private fun WaitingReplyPreview() {
+    ChatContentPreview(ChatUiState(items = previewItems, isWaitingReply = true))
+}
+
+@Preview
+@Composable
+private fun ReplyFailedPreview() {
+    val failed = previewItems.dropLast(1) + (previewItems.last() as ChatListItem.Bubble).copy(failed = true)
+    ChatContentPreview(ChatUiState(items = failed, showsNotice = true))
+}
+
+@Preview
+@Composable
+private fun GreetingFailedPreview() {
+    ChatContentPreview(ChatUiState(showsNotice = true, showsGreetingRetry = true))
+}

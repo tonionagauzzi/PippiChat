@@ -1,0 +1,111 @@
+package com.vitantonio.nagauzzi.pippichat.view.composable
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.vitantonio.nagauzzi.pippichat.R
+import com.vitantonio.nagauzzi.pippichat.view.theme.BubbleText
+import com.vitantonio.nagauzzi.pippichat.view.theme.ChildBubble
+import com.vitantonio.nagauzzi.pippichat.view.theme.DateSeparatorBackground
+import com.vitantonio.nagauzzi.pippichat.view.theme.PippiBubble
+import com.vitantonio.nagauzzi.pippichat.view.theme.ResendTint
+import com.vitantonio.nagauzzi.pippichat.view.theme.TimeText
+
+private val BubbleMaxWidth = 240.dp
+private val PippiBubbleShape = RoundedCornerShape(topStart = 4.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 18.dp)
+private val ChildBubbleShape = RoundedCornerShape(topStart = 18.dp, topEnd = 4.dp, bottomEnd = 18.dp, bottomStart = 18.dp)
+
+@Composable
+fun PippiMessageRow(text: String, time: String?, modifier: Modifier = Modifier) {
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        Image(
+            painter = painterResource(R.drawable.pippi_face),
+            contentDescription = stringResource(R.string.pippi_name),
+            modifier = Modifier.size(40.dp).clip(CircleShape)
+        )
+        Spacer(Modifier.width(8.dp))
+        Row(verticalAlignment = Alignment.Bottom) {
+            BubbleText(text = text, color = PippiBubble, shape = PippiBubbleShape)
+            if (time != null) {
+                Spacer(Modifier.width(4.dp))
+                TimeLabel(time)
+            }
+        }
+    }
+}
+
+@Composable
+fun ChildMessageRow(text: String, time: String, failed: Boolean, onResend: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.Bottom
+    ) {
+        if (failed) {
+            IconButton(onClick = onResend, modifier = Modifier.size(32.dp)) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_resend),
+                    contentDescription = stringResource(R.string.resend),
+                    tint = ResendTint
+                )
+            }
+        }
+        TimeLabel(time)
+        Spacer(Modifier.width(4.dp))
+        BubbleText(text = text, color = ChildBubble, shape = ChildBubbleShape)
+    }
+}
+
+@Composable
+fun DateSeparatorLabel(label: String, modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Text(
+            text = label,
+            color = Color.White,
+            fontSize = 12.sp,
+            modifier = Modifier
+                .background(DateSeparatorBackground, RoundedCornerShape(50))
+                .padding(horizontal = 12.dp, vertical = 2.dp)
+        )
+    }
+}
+
+@Composable
+private fun BubbleText(text: String, color: Color, shape: RoundedCornerShape) {
+    Text(
+        text = text,
+        color = BubbleText,
+        fontSize = 16.sp,
+        modifier = Modifier
+            .widthIn(max = BubbleMaxWidth)
+            .background(color, shape)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+    )
+}
+
+@Composable
+private fun TimeLabel(time: String) {
+    Text(text = time, color = TimeText, fontSize = 10.sp)
+}
