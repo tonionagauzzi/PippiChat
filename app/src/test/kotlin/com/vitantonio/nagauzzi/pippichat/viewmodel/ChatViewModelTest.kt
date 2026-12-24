@@ -161,7 +161,7 @@ class ChatViewModelTest {
         assertFalse(state.showsNotice)
 
         // When
-        respond(fakes.ai, success("おそい へんじ"))
+        respond(fakes.ai, success("おそいへんじ"))
 
         // Then
         assertEquals("こんにちは", viewModel.bubbles().last().text)
@@ -495,10 +495,10 @@ class ChatViewModelTest {
         assertEquals(emptyList<Any>(), fakes.aiCalls.last().history)
 
         // When
-        respond(fakes.ai, success("また あえたね"))
+        respond(fakes.ai, success("またあえたね"))
 
         // Then
-        assertEquals(listOf("また あえたね"), viewModel.bubbles().map { it.text })
+        assertEquals(listOf("またあえたね"), viewModel.bubbles().map { it.text })
         assertFalse(viewModel.uiState.value.isWaitingReply)
     }
 
@@ -513,7 +513,7 @@ class ChatViewModelTest {
         // When
         viewModel.startNewChat()
         runCurrent()
-        pending.result.complete(success("おそい へんじ"))
+        pending.result.complete(success("おそいへんじ"))
         runCurrent()
 
         // Then

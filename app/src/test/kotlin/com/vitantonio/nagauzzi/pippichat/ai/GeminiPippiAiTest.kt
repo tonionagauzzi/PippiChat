@@ -90,7 +90,7 @@ class GeminiPippiAiTest {
         // Given
         val client = RecordingGeminiClient { response(replyJson("いいね", "いいね")) }
         val history = listOf(
-            message(1, Sender.AI_ASSISTANT, "なにして あそんだの？"),
+            message(1, Sender.AI_ASSISTANT, "なにしてあそんだの？"),
             message(2, Sender.USER, "こうえん")
         )
 
@@ -100,7 +100,7 @@ class GeminiPippiAiTest {
         // Then
         assertEquals(listOf("user", "model", "user"), client.contents.map { it.role })
         assertEquals(listOf(GeminiPippiAi.GREETING_INSTRUCTION), client.contents.first().texts())
-        assertEquals(listOf("なにして あそんだの？"), client.contents[1].texts())
+        assertEquals(listOf("なにしてあそんだの？"), client.contents[1].texts())
     }
 
     @Test

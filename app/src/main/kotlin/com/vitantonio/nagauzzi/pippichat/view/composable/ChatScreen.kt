@@ -169,8 +169,8 @@ private fun MessageList(
 
 private val previewItems = listOf(
     ChatListItem.DateSeparator(LocalDate.of(2026, 12, 16)),
-    ChatListItem.Bubble(1, Sender.AI_ASSISTANT, "やっほー！ ぴっぴだよ。きょうは なにを して あそんだの？", "18:02", failed = false),
-    ChatListItem.Bubble(2, Sender.USER, "こうえんで すべりだい した！", "18:03", failed = false)
+    ChatListItem.Bubble(1, Sender.AI_ASSISTANT, "やっほー！ぴっぴだよ。きょうはなにをしてあそんだの？", "18:02", failed = false),
+    ChatListItem.Bubble(2, Sender.USER, "こうえんですべりだいした！", "18:03", failed = false)
 )
 
 @Composable
