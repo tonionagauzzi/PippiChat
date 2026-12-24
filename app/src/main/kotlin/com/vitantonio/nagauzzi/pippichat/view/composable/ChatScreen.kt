@@ -78,27 +78,25 @@ private fun ChatContent(
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             MessageList(items = state.items, isWaitingReply = state.isWaitingReply, onResend = onResend)
-            if (state.showsNotice || state.showsGreetingRetry) {
-                Column(
-                    modifier = Modifier.align(Alignment.Center),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (state.showsNotice) {
-                        RoundLabel(
-                            text = stringResource(R.string.reply_failed_notice),
-                            background = NoticeBackground,
-                            fontSize = 13.sp,
-                            padding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
-                        )
-                    }
-                    if (state.showsGreetingRetry) {
-                        Button(
-                            onClick = onRetryGreeting,
-                            colors = ButtonDefaults.buttonColors(containerColor = SendEnabled)
-                        ) {
-                            Text(stringResource(R.string.retry_greeting))
-                        }
+            Column(
+                modifier = Modifier.align(Alignment.Center),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (state.showsNotice) {
+                    RoundLabel(
+                        text = stringResource(R.string.reply_failed_notice),
+                        background = NoticeBackground,
+                        fontSize = 13.sp,
+                        padding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
+                    )
+                }
+                if (state.showsGreetingRetry) {
+                    Button(
+                        onClick = onRetryGreeting,
+                        colors = ButtonDefaults.buttonColors(containerColor = SendEnabled)
+                    ) {
+                        Text(stringResource(R.string.retry_greeting))
                     }
                 }
             }
