@@ -5,20 +5,19 @@ import com.vitantonio.nagauzzi.pippichat.ai.DEFAULT_SYSTEM_PROMPT
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Rule
-import org.junit.Test
-import org.junit.rules.TemporaryFolder
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 class DataStoreSystemPromptRepositoryTest {
-    @get:Rule
-    val temporaryFolder = TemporaryFolder()
+    @TempDir
+    lateinit var temporaryFolder: File
 
     @Test
     fun `何も保存していないとき、プロンプトを読めば既定のプロンプトになる`() = runTest {
         // Given
-        val repository = createRepository(temporaryFolder.root)
+        val repository = createRepository(temporaryFolder)
 
         // When
         val prompt = repository.systemPrompt.first()
@@ -30,7 +29,7 @@ class DataStoreSystemPromptRepositoryTest {
     @Test
     fun `プロンプトを保存すれば、保存した文を読み出せる`() = runTest {
         // Given
-        val repository = createRepository(temporaryFolder.root)
+        val repository = createRepository(temporaryFolder)
 
         // When
         repository.save("あたらしい プロンプト")
@@ -42,7 +41,7 @@ class DataStoreSystemPromptRepositoryTest {
     @Test
     fun `保存済みのとき、別のプロンプトを保存すれば新しい文に置き換わる`() = runTest {
         // Given
-        val repository = createRepository(temporaryFolder.root)
+        val repository = createRepository(temporaryFolder)
         repository.save("いちばんめ")
 
         // When

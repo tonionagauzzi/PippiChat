@@ -8,7 +8,7 @@ import com.vitantonio.nagauzzi.pippichat.ai.DEFAULT_SYSTEM_PROMPT
 import com.vitantonio.nagauzzi.pippichat.model.Sender
 import com.vitantonio.nagauzzi.pippichat.testing.InMemoryChatRepository
 import com.vitantonio.nagauzzi.pippichat.testing.InMemorySystemPromptRepository
-import com.vitantonio.nagauzzi.pippichat.testing.MainDispatcherRule
+import com.vitantonio.nagauzzi.pippichat.testing.MainDispatcherExtension
 import com.vitantonio.nagauzzi.pippichat.testing.MutableClock
 import com.vitantonio.nagauzzi.pippichat.testing.ScriptedPippiAi
 import com.vitantonio.nagauzzi.pippichat.view.model.ChatListItem
@@ -17,16 +17,17 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Rule
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 import java.time.Instant
 
 class ChatViewModelTest {
-    @get:Rule
-    val mainDispatcherRule = MainDispatcherRule()
+    @JvmField
+    @RegisterExtension
+    val mainDispatcherExtension = MainDispatcherExtension()
 
     private val clock = MutableClock(Instant.parse("2026-12-16T01:00:00Z"))
     private val repository = InMemoryChatRepository()

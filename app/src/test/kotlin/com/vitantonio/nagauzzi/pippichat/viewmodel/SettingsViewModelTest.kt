@@ -3,23 +3,24 @@ package com.vitantonio.nagauzzi.pippichat.viewmodel
 import com.vitantonio.nagauzzi.pippichat.ai.DEFAULT_SYSTEM_PROMPT
 import com.vitantonio.nagauzzi.pippichat.repository.SystemPromptRepository
 import com.vitantonio.nagauzzi.pippichat.testing.InMemorySystemPromptRepository
-import com.vitantonio.nagauzzi.pippichat.testing.MainDispatcherRule
+import com.vitantonio.nagauzzi.pippichat.testing.MainDispatcherExtension
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Rule
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
-    @get:Rule
-    val mainDispatcherRule = MainDispatcherRule()
+    @JvmField
+    @RegisterExtension
+    val mainDispatcherExtension = MainDispatcherExtension()
 
     private val repository = InMemorySystemPromptRepository()
 
