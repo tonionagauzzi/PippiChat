@@ -135,4 +135,4 @@ class ChatMessageDaoTest {
 private const val TIME = 1_797_000_000_000L
 
 private fun entity(text: String, sentAtEpochMilli: Long = TIME, sender: Sender = Sender.USER) =
-    ChatMessageEntity(sender = sender, text = text, sentAtEpochMilli = sentAtEpochMilli, failed = false)
+    ChatMessageEntity(sender = sender, text = text, sentAtEpochMilli = sentAtEpochMilli, failed = false, speechText = null)

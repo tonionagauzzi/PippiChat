@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,10 +28,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitantonio.nagauzzi.pippichat.R
 import com.vitantonio.nagauzzi.pippichat.model.Sender
 import com.vitantonio.nagauzzi.pippichat.view.model.ChatListItem
-import com.vitantonio.nagauzzi.pippichat.view.theme.ChatBackground
 import com.vitantonio.nagauzzi.pippichat.view.theme.NoticeBackground
 import com.vitantonio.nagauzzi.pippichat.view.theme.PippiChatTheme
-import com.vitantonio.nagauzzi.pippichat.view.theme.SendEnabled
 import com.vitantonio.nagauzzi.pippichat.viewmodel.ChatUiState
 import com.vitantonio.nagauzzi.pippichat.viewmodel.ChatViewModel
 import java.time.LocalDate
@@ -77,8 +74,7 @@ private fun ChatContent(
                 onSend = onSend,
                 onCancel = onCancel
             )
-        },
-        containerColor = ChatBackground
+        }
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             MessageList(
@@ -101,10 +97,7 @@ private fun ChatContent(
                     )
                 }
                 if (state.showsGreetingRetry) {
-                    Button(
-                        onClick = onRetryGreeting,
-                        colors = ButtonDefaults.buttonColors(containerColor = SendEnabled)
-                    ) {
+                    Button(onClick = onRetryGreeting) {
                         Text(stringResource(R.string.retry_greeting))
                     }
                 }
