@@ -613,7 +613,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    @DisplayName("AIの吹き出しに読み上げ用の文があるとき、吹き出しを押せばその文で読み上げる")
+    @DisplayName("AIの吹き出しがあるとき、その吹き出しを押せば読み上げ用の文で読み上げる")
     fun speaksSpeechTextWhenAiBubbleIsPressed() = runTest {
         // Given
         val message = fakes.repository.add(Sender.AI_ASSISTANT, "こうえんだね", fakes.clock.now, speechText = "公園だね")
@@ -626,21 +626,6 @@ class ChatViewModelTest {
 
         // Then
         assertEquals(listOf("公園だね"), fakes.speechPlayer.spokenTexts)
-    }
-
-    @Test
-    @DisplayName("AIの吹き出しに読み上げ用の文がないとき、吹き出しを押せば表示用の文で読み上げる")
-    fun speaksDisplayTextWhenAiBubbleHasNoSpeechText() = runTest {
-        // Given
-        val message = fakes.repository.add(Sender.AI_ASSISTANT, "こうえんだね", fakes.clock.now)
-        val viewModel = createViewModel(fakes)
-
-        // When
-        viewModel.speakAgain(message.id)
-        runCurrent()
-
-        // Then
-        assertEquals(listOf("こうえんだね"), fakes.speechPlayer.spokenTexts)
     }
 
     @Test

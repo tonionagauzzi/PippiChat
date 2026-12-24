@@ -110,8 +110,9 @@ internal class ChatViewModel(
         viewModelScope.launch {
             repository.messages
                 .first()
-                .find { it.id == messageId && it.sender == Sender.AI_ASSISTANT }
-                ?.let(::speak)
+                .find { it.id == messageId }
+                ?.speechText
+                ?.let(speechPlayer::speak)
         }
     }
 
@@ -167,13 +168,9 @@ internal class ChatViewModel(
         ai.reply(systemPromptRepository.systemPrompt.first(), history)
 
     private suspend fun addAiAssistantMessage(reply: AiResult.Success) {
-        val message = repository.add(Sender.AI_ASSISTANT, reply.displayText, clock.instant(), reply.speechText)
+        repository.add(Sender.AI_ASSISTANT, reply.displayText, clock.instant(), reply.speechText)
         // 返事を待つ間に裏に回っていたら、ほかのアプリを使っている最中に突然声が出てしまう
-        if (isInForeground) speak(message)
-    }
-
-    private fun speak(message: ChatMessage) {
-        speechPlayer.speak(message.speechText ?: message.text)
+        if (isInForeground) speechPlayer.speak(reply.speechText)
     }
 
     private fun launchRequest(block: suspend () -> Unit) {
