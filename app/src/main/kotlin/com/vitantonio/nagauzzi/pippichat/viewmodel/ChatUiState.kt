@@ -15,7 +15,7 @@ internal data class ChatUiState(
 
     val inputButton: InputButton
         get() = when {
-            isListening -> InputButton.CANCEL_LISTENING
+            isListening -> InputButton.STOP_LISTENING
             isVoiceInputAvailable && !isWaitingReply && input.isEmpty() -> InputButton.START_LISTENING
             else -> InputButton.SEND
         }
@@ -24,5 +24,5 @@ internal data class ChatUiState(
 internal enum class InputButton {
     SEND,
     START_LISTENING,
-    CANCEL_LISTENING,
+    STOP_LISTENING,
 }

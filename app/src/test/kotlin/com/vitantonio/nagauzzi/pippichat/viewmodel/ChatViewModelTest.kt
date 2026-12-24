@@ -671,94 +671,119 @@ class ChatViewModelTest {
         // Then
         val state = viewModel.uiState.value
         assertTrue(state.isListening)
-        assertEquals(InputButton.CANCEL_LISTENING, state.inputButton)
+        assertEquals(InputButton.STOP_LISTENING, state.inputButton)
         assertTrue(fakes.voiceInput.isListening)
         assertEquals(1, fakes.speechPlayer.stopCount)
     }
 
     @Test
-    @DisplayName("聞き取り中のとき、結果が届けば漢字まじりのまま入力欄に入り、送らずに聞き取りが終わる")
-    fun putsHeardTextIntoInputWithoutSending() = runTest {
+    @DisplayName("聞き取り中のとき、文が続けて届けば漢字まじりのまま入力欄の文が伸び、送らずに聞き取りが続く")
+    fun growsInputWhileListeningWithoutSending() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting(fakes)
         startListening(viewModel)
+        hear(fakes.voiceInput, "公園に行った")
+        assertEquals("公園に行った", viewModel.uiState.value.input)
 
         // When
-        finishListening(fakes.voiceInput, "公園に行った")
+        hear(fakes.voiceInput, "公園に行ったブランコした")
 
         // Then
         val state = viewModel.uiState.value
-        assertEquals("公園に行った", state.input)
-        assertFalse(state.isListening)
-        assertEquals(InputButton.SEND, state.inputButton)
-        assertTrue(state.canSend)
+        assertEquals("公園に行ったブランコした", state.input)
+        assertTrue(state.isListening)
+        assertEquals(InputButton.STOP_LISTENING, state.inputButton)
         assertEquals(1, viewModel.bubbles().size)
     }
 
     @Test
-    @DisplayName("聞き取り中のとき、140文字を超える結果が届けば先頭の140文字だけが入力欄に入る")
+    @DisplayName("聞き取り中のとき、140文字を超える文が届けば先頭の140文字だけが入力欄に入り、聞き取りは続く")
     fun limitsHeardTextTo140Characters() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting(fakes)
         startListening(viewModel)
 
         // When
-        finishListening(fakes.voiceInput, "あ".repeat(141))
+        hear(fakes.voiceInput, "あ".repeat(141))
 
         // Then
         assertEquals("あ".repeat(140), viewModel.uiState.value.input)
+        assertTrue(viewModel.uiState.value.isListening)
     }
 
     @Test
-    @DisplayName("聞き取り中のとき、聞き取れずに終われば入力欄は空のままで、もう一度聞き取りを始められる")
-    fun keepsInputEmptyWhenNothingIsHeard() = runTest {
+    @DisplayName("聞き取った文が入力欄にあるとき、止めれば文が残って送れるようになり、遅れて届いた文は入らない")
+    fun keepsHeardTextWhenListeningIsStopped() = runTest {
+        // Given
+        val viewModel = createViewModelAfterGreeting(fakes)
+        startListening(viewModel)
+        hear(fakes.voiceInput, "公園に行った")
+
+        // When
+        viewModel.stopListening()
+        hear(fakes.voiceInput, "公園に行ったブランコした")
+
+        // Then
+        val state = viewModel.uiState.value
+        assertEquals("公園に行った", state.input)
+        assertFalse(state.isListening)
+        assertFalse(fakes.voiceInput.isListening)
+        assertEquals(InputButton.SEND, state.inputButton)
+        assertTrue(state.canSend)
+    }
+
+    @Test
+    @DisplayName("何も聞き取っていないとき、止めれば入力欄は空のままで、もう一度聞き取りを始められる")
+    fun keepsInputEmptyWhenStoppedBeforeHearing() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting(fakes)
         startListening(viewModel)
 
         // When
-        finishListening(fakes.voiceInput, null)
+        viewModel.stopListening()
+        runCurrent()
 
         // Then
         val state = viewModel.uiState.value
         assertEquals("", state.input)
         assertFalse(state.isListening)
-        assertFalse(state.showsNotice)
         assertEquals(InputButton.START_LISTENING, state.inputButton)
     }
 
     @Test
-    @DisplayName("聞き取り中のとき、やめれば遅れて届いた結果も入力欄に入らない")
-    fun ignoresLateResultWhenListeningIsCanceled() = runTest {
+    @DisplayName("聞き取った文が入力欄にあるとき、音声認識の側から終われば文が残り、案内文は出ない")
+    fun keepsHeardTextWhenRecognitionEnds() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting(fakes)
         startListening(viewModel)
+        hear(fakes.voiceInput, "公園に行った")
 
         // When
-        viewModel.cancelListening()
-        finishListening(fakes.voiceInput, "公園に行った")
+        fakes.voiceInput.finish()
+        runCurrent()
 
         // Then
         val state = viewModel.uiState.value
-        assertEquals("", state.input)
+        assertEquals("公園に行った", state.input)
         assertFalse(state.isListening)
-        assertFalse(fakes.voiceInput.isListening)
+        assertFalse(state.showsNotice)
     }
 
     @Test
-    @DisplayName("聞き取り中のとき、キーボードで打てば聞き取りをやめて打った文を残す")
+    @DisplayName("聞き取り中のとき、キーボードで打てば聞き取りを終えて打った文を残す")
     fun keepsTypedTextAndStopsListeningWhenUserTypes() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting(fakes)
         startListening(viewModel)
+        hear(fakes.voiceInput, "公園に行った")
 
         // When
-        viewModel.onInputChange("こ")
-        finishListening(fakes.voiceInput, "公園に行った")
+        viewModel.onInputChange("公園に行ったよ")
+        hear(fakes.voiceInput, "公園に行ったブランコした")
 
         // Then
         val state = viewModel.uiState.value
-        assertEquals("こ", state.input)
+        assertEquals("公園に行ったよ", state.input)
         assertFalse(state.isListening)
         assertEquals(InputButton.SEND, state.inputButton)
     }
@@ -797,7 +822,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    @DisplayName("聞き取り中のとき、失敗したメッセージを再送すれば聞き取りをやめる")
+    @DisplayName("聞き取り中のとき、失敗したメッセージを再送すれば聞き取りを終える")
     fun stopsListeningWhenMessageIsResent() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting(fakes)
@@ -816,7 +841,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    @DisplayName("聞き取り中のとき、AIの吹き出しを押せば聞き取りをやめて読み上げる")
+    @DisplayName("聞き取り中のとき、AIの吹き出しを押せば聞き取りを終えて読み上げる")
     fun stopsListeningAndSpeaksWhenAiBubbleIsPressed() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting(fakes)
@@ -834,7 +859,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    @DisplayName("聞き取り中のとき、新しいチャットを始めれば聞き取りをやめる")
+    @DisplayName("聞き取り中のとき、新しいチャットを始めれば聞き取りを終える")
     fun stopsListeningWhenNewChatStarts() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting(fakes)
@@ -922,7 +947,7 @@ private fun TestScope.startListening(viewModel: ChatViewModel) {
     runCurrent()
 }
 
-private fun TestScope.finishListening(voiceInput: ScriptedVoiceInput, text: String?) {
-    voiceInput.finish(text)
+private fun TestScope.hear(voiceInput: ScriptedVoiceInput, text: String) {
+    voiceInput.hear(text)
     runCurrent()
 }

@@ -46,7 +46,7 @@ internal fun ChatScreen(viewModel: ChatViewModel, onSettingsClick: () -> Unit) {
         if (granted) viewModel.startListening()
     }
     LifecycleStartEffect(viewModel) {
-        onStopOrDispose { viewModel.cancelListening() }
+        onStopOrDispose { viewModel.stopListening() }
     }
     ChatContent(
         state = state,
@@ -54,14 +54,14 @@ internal fun ChatScreen(viewModel: ChatViewModel, onSettingsClick: () -> Unit) {
         onSend = viewModel::send,
         onCancel = viewModel::cancel,
         onStartListening = { microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
-        onCancelListening = viewModel::cancelListening,
+        onStopListening = viewModel::stopListening,
         onResend = viewModel::resend,
         onSpeakAgain = viewModel::speakAgain,
         onRetryGreeting = viewModel::retryGreeting,
         onStartNewChat = viewModel::startNewChat,
         onSettingsClick = {
             // 認証の画面が重なっている間は、チャット画面が裏に回った扱いにならないことがある
-            viewModel.cancelListening()
+            viewModel.stopListening()
             onSettingsClick()
         }
     )
@@ -74,7 +74,7 @@ private fun ChatContent(
     onSend: () -> Unit,
     onCancel: () -> Unit,
     onStartListening: () -> Unit,
-    onCancelListening: () -> Unit,
+    onStopListening: () -> Unit,
     onResend: (Long) -> Unit,
     onSpeakAgain: (Long) -> Unit,
     onRetryGreeting: () -> Unit,
@@ -94,7 +94,7 @@ private fun ChatContent(
                 onSend = onSend,
                 onCancel = onCancel,
                 onStartListening = onStartListening,
-                onCancelListening = onCancelListening
+                onStopListening = onStopListening
             )
         }
     ) { padding ->

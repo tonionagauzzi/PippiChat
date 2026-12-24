@@ -3,65 +3,160 @@ package com.vitantonio.nagauzzi.pippichat.speech
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import kotlinx.coroutines.CancellableContinuation
-import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.ProducerScope
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.launch
 import java.util.Locale
-import kotlin.coroutines.resume
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 
 internal class SpeechRecognizerVoiceInput(
     private val context: Context,
 ) : VoiceInput {
-    override val isAvailable: Boolean
-        get() = SpeechRecognizer.isRecognitionAvailable(context)
+    override val isAvailable = SpeechRecognizer.isRecognitionAvailable(context)
 
-    // SpeechRecognizer はメインスレッドでしか使えないので、メインスレッドから呼ぶ
-    override suspend fun listen(): String? {
-        val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
-        try {
-            return suspendCancellableCoroutine { continuation ->
-                recognizer.setRecognitionListener(ResultListener(continuation))
-                recognizer.startListening(
-                    Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.JAPAN.toLanguageTag())
-                )
-            }
-        } finally {
+    // SpeechRecognizer はメインスレッドでしか使えないので、メインスレッドで集める
+    override fun listen(): Flow<String> = callbackFlow {
+        val session = ListeningSession(this)
+        session.start()
+        awaitClose { session.destroy() }
+    }.conflate()
+
+    private inner class ListeningSession(
+        private val output: ProducerScope<String>,
+    ) : RecognitionListener {
+        private var recognizer = createRecognizer()
+        private var retryJob: Job? = null
+        private var failureCount = 0
+        private var startedAt = 0L
+        private var finishedText = ""
+        private var partialText = ""
+
+        fun start() {
+            startedAt = SystemClock.elapsedRealtime()
+            recognizer.startListening(createRecognizerIntent())
+        }
+
+        fun destroy() {
             recognizer.destroy()
         }
+
+        override fun onPartialResults(partialResults: Bundle?) {
+            val text = partialResults.bestText()
+            if (text.isEmpty()) return
+            partialText = text
+            failureCount = 0
+            output.trySend(finishedText + partialText)
+        }
+
+        override fun onSegmentResults(segmentResults: Bundle) {
+            finishText(segmentResults.bestText())
+        }
+
+        override fun onEndOfSegmentedSession() {
+            finishText()
+            startAgain()
+        }
+
+        override fun onResults(results: Bundle?) {
+            finishText(results.bestText())
+            startAgain()
+        }
+
+        override fun onError(error: Int) {
+            finishText()
+            when (error) {
+                SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> startAgain()
+                SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS,
+                SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+                SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE,
+                -> output.close()
+                else -> retryLater()
+            }
+        }
+
+        override fun onReadyForSpeech(params: Bundle?) = Unit
+
+        override fun onBeginningOfSpeech() = Unit
+
+        override fun onRmsChanged(rmsdB: Float) = Unit
+
+        override fun onBufferReceived(buffer: ByteArray?) = Unit
+
+        override fun onEndOfSpeech() = Unit
+
+        override fun onEvent(eventType: Int, params: Bundle?) = Unit
+
+        // 確定した文が届かないまま終わることがあり、途中経過を捨てると、画面に出ていた文が消えてしまう
+        private fun finishText(text: String = "") {
+            finishedText += text.ifEmpty { partialText }
+            partialText = ""
+            if (text.isNotEmpty()) {
+                failureCount = 0
+                output.trySend(finishedText)
+            }
+        }
+
+        private fun startAgain() {
+            // 始めてすぐ終わることが続くときに待たずに始め直すと、空回りになる
+            if (SystemClock.elapsedRealtime() - startedAt < MIN_ROUND_MILLIS) {
+                retryLater()
+            } else {
+                failureCount = 0
+                start()
+            }
+        }
+
+        private fun retryLater() {
+            // 1 回の失敗でエラーが続けて届くことがある
+            if (retryJob?.isActive == true) return
+            failureCount++
+            if (failureCount > MAX_RETRY_COUNT) {
+                output.close()
+                return
+            }
+            // 認識サービスとの接続が切れていると、同じ SpeechRecognizer では始め直せない
+            recognizer.destroy()
+            retryJob = output.launch {
+                delay(RETRY_DELAY)
+                recognizer = createRecognizer()
+                start()
+            }
+        }
+
+        private fun createRecognizer(): SpeechRecognizer =
+            SpeechRecognizer.createSpeechRecognizer(context).also { it.setRecognitionListener(this) }
+    }
+
+    private companion object {
+        const val MIN_ROUND_MILLIS = 1_000L
+        const val MAX_RETRY_COUNT = 5
+        val RETRY_DELAY = 500.milliseconds
     }
 }
 
-private class ResultListener(
-    private val continuation: CancellableContinuation<String?>,
-) : RecognitionListener {
-    override fun onResults(results: Bundle) {
-        finish(results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull())
-    }
+// 無言の長さの指定は 10 秒で頭打ちになる認識サービスがあるので、聞き取り全体の長さのほうを指定する。
+// Long で渡すと、認識サービスに読み取られず指定がないものとして扱われる
+private val SEGMENTED_SESSION_MILLIS = 5.minutes.inWholeMilliseconds.toInt()
 
-    override fun onError(error: Int) {
-        finish(null)
-    }
+private fun createRecognizerIntent() = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+    .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.JAPAN.toLanguageTag())
+    .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+    .putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS)
+    .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, SEGMENTED_SESSION_MILLIS)
 
-    override fun onReadyForSpeech(params: Bundle?) = Unit
-
-    override fun onBeginningOfSpeech() = Unit
-
-    override fun onRmsChanged(rmsdB: Float) = Unit
-
-    override fun onBufferReceived(buffer: ByteArray?) = Unit
-
-    override fun onEndOfSpeech() = Unit
-
-    override fun onPartialResults(partialResults: Bundle?) = Unit
-
-    override fun onEvent(eventType: Int, params: Bundle?) = Unit
-
-    private fun finish(text: String?) {
-        // エラーは続けて届くことがあり、2 回目の resume は例外になる
-        if (continuation.isActive) continuation.resume(text)
-    }
+// 2 つめ以降の文の頭に空白を付ける認識サービスがある
+private fun Bundle?.bestText(): String {
+    val candidates = this?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+    return candidates.firstOrNull().orEmpty().trim()
 }

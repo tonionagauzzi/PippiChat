@@ -1,28 +1,35 @@
 package com.vitantonio.nagauzzi.pippichat.testing
 
 import com.vitantonio.nagauzzi.pippichat.speech.VoiceInput
-import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 
 internal class ScriptedVoiceInput : VoiceInput {
-    private val results = mutableListOf<CompletableDeferred<String?>>()
+    private val sessions = mutableListOf<Channel<String>>()
 
     override var isAvailable = true
-    val listenCount get() = results.size
+    val listenCount get() = sessions.size
     var isListening = false
         private set
 
-    override suspend fun listen(): String? {
-        val result = CompletableDeferred<String?>()
-        results += result
+    override fun listen(): Flow<String> = flow {
+        val session = Channel<String>(Channel.UNLIMITED)
+        sessions += session
         isListening = true
         try {
-            return result.await()
+            emitAll(session)
         } finally {
             isListening = false
         }
     }
 
-    fun finish(text: String?) {
-        results.last().complete(text)
+    fun hear(text: String) {
+        sessions.last().trySend(text)
+    }
+
+    fun finish() {
+        sessions.last().close()
     }
 }

@@ -40,7 +40,7 @@ internal fun ChatInputBar(
     onSend: () -> Unit,
     onCancel: () -> Unit,
     onStartListening: () -> Unit,
-    onCancelListening: () -> Unit,
+    onStopListening: () -> Unit,
 ) {
     Surface(color = InputBarBackground) {
         Row(
@@ -54,7 +54,7 @@ internal fun ChatInputBar(
                 onValueChange = onInputChange,
                 modifier = Modifier.weight(1f),
                 placeholder = {
-                    if (inputButton == InputButton.CANCEL_LISTENING) {
+                    if (inputButton == InputButton.STOP_LISTENING) {
                         Text(stringResource(R.string.listening))
                     }
                 },
@@ -93,13 +93,13 @@ internal fun ChatInputBar(
                         tint = SendEnabled
                     )
                 }
-                InputButton.CANCEL_LISTENING -> IconButton(
-                    onClick = onCancelListening,
+                InputButton.STOP_LISTENING -> IconButton(
+                    onClick = onStopListening,
                     colors = IconButtonDefaults.iconButtonColors(containerColor = ListeningBackground)
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_mic),
-                        contentDescription = stringResource(R.string.cancel_listening),
+                        contentDescription = stringResource(R.string.stop_listening),
                         tint = Color.White
                     )
                 }

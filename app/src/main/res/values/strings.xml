@@ -10,7 +10,7 @@
     <string name="new_chat_cancel">やめる</string>
     <string name="send">おくる</string>
     <string name="start_listening">こえでかく</string>
-    <string name="cancel_listening">きくのをやめる</string>
+    <string name="stop_listening">きくのをおわる</string>
     <string name="listening">きいているよ</string>
     <string name="stop">とめる</string>
     <string name="resend">もういちどおくる</string>

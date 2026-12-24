@@ -75,7 +75,7 @@ internal class ChatViewModel(
 
     fun onInputChange(text: String) {
         // 聞き取りを続けると、打った文が聞き取った文で上書きされてしまう
-        cancelListening()
+        stopListening()
         updateInput(text)
     }
 
@@ -88,14 +88,14 @@ internal class ChatViewModel(
         // 始めた直後にやめても聞き取り中のまま残らないよう、最初の中断までは呼び出し元のまま進める
         listeningJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
-                voiceInput.listen()?.let(::updateInput)
+                voiceInput.listen().collect(::updateInput)
             } finally {
                 local.update { it.copy(isListening = false) }
             }
         }
     }
 
-    fun cancelListening() {
+    fun stopListening() {
         listeningJob?.cancel()
     }
 
@@ -123,7 +123,7 @@ internal class ChatViewModel(
     fun startNewChat() {
         if (newChatJob?.isActive == true) return
         speechPlayer.stop()
-        cancelListening()
+        stopListening()
         newChatJob = viewModelScope.launch {
             requestJob?.cancelAndJoin()
             repository.deleteAll()
@@ -136,7 +136,7 @@ internal class ChatViewModel(
     }
 
     fun speakAgain(messageId: Long) {
-        cancelListening()
+        stopListening()
         viewModelScope.launch {
             repository.messages
                 .first()
@@ -198,7 +198,7 @@ internal class ChatViewModel(
     }
 
     private fun launchRequest(block: suspend () -> Unit) {
-        cancelListening()
+        stopListening()
         local.update { it.copy(isWaitingReply = true, showsNotice = false, greetingFailed = false) }
         // 送信の直後に停止を押されても吹き出しが残るよう、最初の中断までは呼び出し元のまま進める
         requestJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
