@@ -22,8 +22,8 @@ internal object ReplyFormat {
         responseMimeType = "application/json"
         responseSchema = Schema.obj(
             mapOf(
-                SPEECH_TEXT to Schema.string("読み上げ用の、漢字まじりの普通の文"),
-                DISPLAY_TEXT to Schema.string("表示用の、$SPEECH_TEXT の漢字だけをひらがなに直した、ことばの区切りに空白を入れない文")
+                SPEECH_TEXT to Schema.string("読み上げ用の文"),
+                DISPLAY_TEXT to Schema.string("表示用の文")
             )
         )
     }

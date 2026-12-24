@@ -42,7 +42,7 @@ internal class GeminiPippiAi(
         }
         for (message in this) {
             val role = if (message.sender == Sender.USER) ROLE_USER else ROLE_MODEL
-            // 漢字をひらがなに直した表示用の文より文脈が伝わりやすいので、漢字まじりの読み上げ用の文があればそちらを渡す
+            // 読み上げ用の文のほうが、表示用の文より文脈が伝わりやすい
             val text = message.speechText ?: message.text
             // 返事のないままの子どもの発言が続くと同じ役割が並ぶので、1 つの発言にまとめる
             val last = turns.lastOrNull()
