@@ -11,11 +11,11 @@ import com.google.firebase.ai.type.HarmCategory
 import com.google.firebase.ai.type.SafetySetting
 import com.google.firebase.ai.type.content
 
-fun interface GeminiClient {
+internal fun interface GeminiClient {
     suspend fun generate(systemPrompt: String, contents: List<Content>): GenerateContentResponse
 }
 
-class FirebaseGeminiClient : GeminiClient {
+internal class FirebaseGeminiClient : GeminiClient {
     private var cachedModel: Pair<String, GenerativeModel>? = null
 
     override suspend fun generate(systemPrompt: String, contents: List<Content>): GenerateContentResponse =
@@ -34,10 +34,10 @@ class FirebaseGeminiClient : GeminiClient {
         return model
     }
 
-    companion object {
+    private companion object {
         const val MODEL_NAME = "gemini-3.5-flash-lite"
 
-        private val SAFETY_SETTINGS = listOf(
+        val SAFETY_SETTINGS = listOf(
             HarmCategory.HARASSMENT,
             HarmCategory.HATE_SPEECH,
             HarmCategory.SEXUALLY_EXPLICIT,

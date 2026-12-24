@@ -42,7 +42,7 @@ import com.vitantonio.nagauzzi.pippichat.viewmodel.SettingsUiState
 import com.vitantonio.nagauzzi.pippichat.viewmodel.SettingsViewModel
 
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel, onResetHistory: () -> Unit, onBack: () -> Unit) {
+internal fun SettingsScreen(viewModel: SettingsViewModel, onResetHistory: () -> Unit, onBack: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     SettingsContent(
         state = state,
@@ -55,7 +55,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, onResetHistory: () -> Unit, onB
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsContent(
+private fun SettingsContent(
     state: SettingsUiState,
     onDraftChange: (String) -> Unit,
     onSave: () -> Unit,

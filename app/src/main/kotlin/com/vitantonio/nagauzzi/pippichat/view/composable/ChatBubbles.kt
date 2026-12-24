@@ -40,7 +40,7 @@ private val PippiBubbleShape = RoundedCornerShape(topStart = 4.dp, topEnd = 18.d
 private val ChildBubbleShape = RoundedCornerShape(topStart = 18.dp, topEnd = 4.dp, bottomEnd = 18.dp, bottomStart = 18.dp)
 
 @Composable
-fun PippiMessageRow(text: String, time: String?, modifier: Modifier = Modifier) {
+internal fun PippiMessageRow(text: String, time: String?, modifier: Modifier = Modifier) {
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         Image(
             painter = painterResource(R.drawable.pippi_face),
@@ -59,7 +59,7 @@ fun PippiMessageRow(text: String, time: String?, modifier: Modifier = Modifier) 
 }
 
 @Composable
-fun ChildMessageRow(text: String, time: String, failed: Boolean, onResend: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ChildMessageRow(text: String, time: String, failed: Boolean, onResend: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.End,
@@ -81,7 +81,7 @@ fun ChildMessageRow(text: String, time: String, failed: Boolean, onResend: () ->
 }
 
 @Composable
-fun DateSeparatorLabel(label: String, modifier: Modifier = Modifier) {
+internal fun DateSeparatorLabel(label: String, modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         RoundLabel(
             text = label,

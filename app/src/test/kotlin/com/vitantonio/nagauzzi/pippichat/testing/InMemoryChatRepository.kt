@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import java.time.Instant
 
-class InMemoryChatRepository : ChatRepository {
+internal class InMemoryChatRepository : ChatRepository {
     private val state = MutableStateFlow(emptyList<ChatMessage>())
     private var nextId = 1L
 

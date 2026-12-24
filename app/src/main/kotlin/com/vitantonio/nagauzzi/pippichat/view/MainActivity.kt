@@ -10,7 +10,7 @@ import com.vitantonio.nagauzzi.pippichat.PippiChatApp
 import com.vitantonio.nagauzzi.pippichat.view.navigation.PippiChatNavigation
 import com.vitantonio.nagauzzi.pippichat.view.theme.PippiChatTheme
 
-class MainActivity : ComponentActivity() {
+internal class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // 画面は端末のダークテーマに関係なく明るい色なので、システムバーのアイコンを常に暗い色にする

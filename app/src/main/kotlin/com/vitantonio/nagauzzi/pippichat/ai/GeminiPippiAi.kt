@@ -10,7 +10,7 @@ import com.vitantonio.nagauzzi.pippichat.model.ChatMessage
 import com.vitantonio.nagauzzi.pippichat.model.Sender
 import kotlin.coroutines.cancellation.CancellationException
 
-class GeminiPippiAi(
+internal class GeminiPippiAi(
     private val client: GeminiClient,
 ) : PippiAi {
     override suspend fun reply(systemPrompt: String, history: List<ChatMessage>): AiResult {

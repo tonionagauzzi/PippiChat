@@ -6,7 +6,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-sealed interface ChatListItem {
+internal sealed interface ChatListItem {
     val key: String
 
     data class DateSeparator(
@@ -32,7 +32,7 @@ sealed interface ChatListItem {
 private val dateFormatter = DateTimeFormatter.ofPattern("MM/dd")
 private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
-fun buildChatListItems(messages: List<ChatMessage>, zone: ZoneId): List<ChatListItem> = buildList {
+internal fun buildChatListItems(messages: List<ChatMessage>, zone: ZoneId): List<ChatListItem> = buildList {
     var previousDate: LocalDate? = null
     for (message in messages) {
         val dateTime = message.sentAt.atZone(zone)

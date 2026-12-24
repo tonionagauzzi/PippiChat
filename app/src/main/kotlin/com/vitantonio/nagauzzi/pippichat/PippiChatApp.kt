@@ -6,7 +6,7 @@ import com.google.firebase.appcheck.appCheck
 import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import com.google.firebase.initialize
 
-class PippiChatApp : Application() {
+internal class PippiChatApp : Application() {
     lateinit var container: AppContainer
         private set
 

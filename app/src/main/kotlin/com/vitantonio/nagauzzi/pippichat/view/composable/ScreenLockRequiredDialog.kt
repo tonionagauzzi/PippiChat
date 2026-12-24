@@ -8,7 +8,7 @@ import androidx.compose.ui.res.stringResource
 import com.vitantonio.nagauzzi.pippichat.R
 
 @Composable
-fun ScreenLockRequiredDialog(onDismiss: () -> Unit) {
+internal fun ScreenLockRequiredDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.screen_lock_required_title)) },

@@ -1,6 +1,6 @@
 package com.vitantonio.nagauzzi.pippichat.viewmodel
 
-data class SettingsUiState(
+internal data class SettingsUiState(
     val draft: String = "",
     val savedPrompt: String? = null,
     val isSaving: Boolean = false,

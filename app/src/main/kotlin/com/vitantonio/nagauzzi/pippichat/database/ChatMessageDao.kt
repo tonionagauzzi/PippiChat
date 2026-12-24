@@ -6,7 +6,7 @@ import androidx.room3.Query
 import kotlinx.coroutines.flow.Flow
 
 @Dao
-interface ChatMessageDao {
+internal interface ChatMessageDao {
     // 同じ時刻に保存した吹き出しは、保存した順に並べる
     @Query("SELECT * FROM chat_messages ORDER BY sentAtEpochMilli, id")
     fun observeAll(): Flow<List<ChatMessageEntity>>

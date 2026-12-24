@@ -11,6 +11,6 @@ private val colorScheme = lightColorScheme(
 )
 
 @Composable
-fun PippiChatTheme(content: @Composable () -> Unit) {
+internal fun PippiChatTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = colorScheme, content = content)
 }

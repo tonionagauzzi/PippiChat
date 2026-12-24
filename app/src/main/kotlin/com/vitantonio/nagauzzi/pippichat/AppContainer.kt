@@ -14,7 +14,7 @@ import com.vitantonio.nagauzzi.pippichat.repository.RoomChatRepository
 import com.vitantonio.nagauzzi.pippichat.repository.SystemPromptRepository
 import java.time.Clock
 
-class AppContainer(
+internal class AppContainer(
     context: Context,
 ) {
     private val database: PippiChatDatabase =

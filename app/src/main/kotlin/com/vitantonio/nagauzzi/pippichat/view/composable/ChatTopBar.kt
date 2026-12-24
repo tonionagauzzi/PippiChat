@@ -16,7 +16,7 @@ import com.vitantonio.nagauzzi.pippichat.view.theme.ChatBackground
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChatTopBar(onSettingsClick: () -> Unit) {
+internal fun ChatTopBar(onSettingsClick: () -> Unit) {
     TopAppBar(
         title = { Text(stringResource(R.string.pippi_name), fontWeight = FontWeight.Bold) },
         actions = {

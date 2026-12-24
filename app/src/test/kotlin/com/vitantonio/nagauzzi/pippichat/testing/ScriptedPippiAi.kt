@@ -5,7 +5,7 @@ import com.vitantonio.nagauzzi.pippichat.ai.PippiAi
 import com.vitantonio.nagauzzi.pippichat.model.ChatMessage
 import kotlinx.coroutines.CompletableDeferred
 
-class ScriptedPippiAi : PippiAi {
+internal class ScriptedPippiAi : PippiAi {
     class Call(
         val systemPrompt: String,
         val history: List<ChatMessage>,

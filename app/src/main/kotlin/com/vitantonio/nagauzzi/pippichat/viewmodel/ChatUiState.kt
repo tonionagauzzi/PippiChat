@@ -2,7 +2,7 @@ package com.vitantonio.nagauzzi.pippichat.viewmodel
 
 import com.vitantonio.nagauzzi.pippichat.view.model.ChatListItem
 
-data class ChatUiState(
+internal data class ChatUiState(
     val items: List<ChatListItem> = emptyList(),
     val input: String = "",
     val isWaitingReply: Boolean = false,

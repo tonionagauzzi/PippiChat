@@ -27,7 +27,7 @@ import com.vitantonio.nagauzzi.pippichat.view.theme.InputFieldBackground
 import com.vitantonio.nagauzzi.pippichat.view.theme.SendEnabled
 
 @Composable
-fun ChatInputBar(
+internal fun ChatInputBar(
     input: String,
     canSend: Boolean,
     isWaitingReply: Boolean,

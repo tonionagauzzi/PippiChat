@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class SettingsViewModel(
+internal class SettingsViewModel(
     private val repository: SystemPromptRepository,
 ) : ViewModel() {
     private val state = MutableStateFlow(SettingsUiState())

@@ -8,7 +8,7 @@ import com.vitantonio.nagauzzi.pippichat.ai.DEFAULT_SYSTEM_PROMPT
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-class DataStoreSystemPromptRepository(
+internal class DataStoreSystemPromptRepository(
     private val dataStore: DataStore<Preferences>,
 ) : SystemPromptRepository {
     override val systemPrompt: Flow<String> =

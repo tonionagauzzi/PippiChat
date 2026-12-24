@@ -33,7 +33,7 @@ import com.vitantonio.nagauzzi.pippichat.viewmodel.ChatViewModel
 import java.time.LocalDate
 
 @Composable
-fun ChatScreen(viewModel: ChatViewModel, onSettingsClick: () -> Unit) {
+internal fun ChatScreen(viewModel: ChatViewModel, onSettingsClick: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     ChatContent(
         state = state,
@@ -47,7 +47,7 @@ fun ChatScreen(viewModel: ChatViewModel, onSettingsClick: () -> Unit) {
 }
 
 @Composable
-fun ChatContent(
+private fun ChatContent(
     state: ChatUiState,
     onInputChange: (String) -> Unit,
     onSend: () -> Unit,

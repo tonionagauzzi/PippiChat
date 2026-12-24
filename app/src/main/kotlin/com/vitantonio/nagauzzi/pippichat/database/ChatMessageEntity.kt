@@ -7,7 +7,7 @@ import com.vitantonio.nagauzzi.pippichat.model.Sender
 import java.time.Instant
 
 @Entity(tableName = "chat_messages")
-data class ChatMessageEntity(
+internal data class ChatMessageEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
     val sender: Sender,
@@ -16,5 +16,5 @@ data class ChatMessageEntity(
     val failed: Boolean,
 )
 
-fun ChatMessageEntity.toChatMessage(): ChatMessage =
+internal fun ChatMessageEntity.toChatMessage(): ChatMessage =
     ChatMessage(id, sender, text, Instant.ofEpochMilli(sentAtEpochMilli), failed)

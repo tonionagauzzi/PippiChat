@@ -26,7 +26,7 @@ import kotlinx.coroutines.withContext
 import java.time.Clock
 import kotlin.coroutines.cancellation.CancellationException
 
-class ChatViewModel(
+internal class ChatViewModel(
     private val repository: ChatRepository,
     private val ai: PippiAi,
     private val clock: Clock,
@@ -162,7 +162,7 @@ class ChatViewModel(
         }
     }
 
-    companion object {
+    private companion object {
         const val MAX_INPUT_LENGTH = 140
         const val HISTORY_LIMIT = 20
     }

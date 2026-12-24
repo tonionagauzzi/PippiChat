@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.Instant
 
-class RoomChatRepository(
+internal class RoomChatRepository(
     private val dao: ChatMessageDao,
 ) : ChatRepository {
     override val messages: Flow<List<ChatMessage>> =

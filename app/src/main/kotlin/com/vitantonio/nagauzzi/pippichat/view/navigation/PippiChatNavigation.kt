@@ -29,7 +29,7 @@ import com.vitantonio.nagauzzi.pippichat.viewmodel.ChatViewModel
 import com.vitantonio.nagauzzi.pippichat.viewmodel.SettingsViewModel
 
 @Composable
-fun PippiChatNavigation(container: AppContainer) {
+internal fun PippiChatNavigation(container: AppContainer) {
     // 画面が作り直されたときに設定画面が認証なしで復元されないよう、戻るスタックは保存しない
     val backStack = remember { mutableStateListOf<PippiChatRoute>(PippiChatRoute.Chat) }
     // 設定画面からリセットしたときにチャット画面の状態も変えるので、チャット画面の ViewModel はエントリーの外で作る

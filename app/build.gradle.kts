@@ -36,6 +36,10 @@ android {
     }
 }
 
+kotlin {
+    explicitApi()
+}
+
 room3 {
     schemaDirectory("$projectDir/schemas")
 }
