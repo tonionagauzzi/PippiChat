@@ -16,16 +16,20 @@ import com.vitantonio.nagauzzi.pippichat.model.Sender
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Named.named
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.extension.ExtensionContext
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.Arguments.arguments
-import org.junit.jupiter.params.provider.MethodSource
+import org.junit.jupiter.params.provider.ArgumentsProvider
+import org.junit.jupiter.params.provider.ArgumentsSource
+import org.junit.jupiter.params.support.ParameterDeclarations
 import java.io.IOException
 import java.time.Instant
+import java.util.stream.Stream
 
 class GeminiPippiAiTest {
     @Test
@@ -111,7 +115,7 @@ class GeminiPippiAiTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @MethodSource("com.vitantonio.nagauzzi.pippichat.ai.GeminiPippiAiTestKt#failedReplies")
+    @ArgumentsSource(FailedReplies::class)
     @DisplayName("有効な返事が得られないとき、返事を求めれば失敗になる")
     fun failsWhenNoValidReplyIsAvailable(generate: () -> GenerateContentResponse) = runTest {
         // When
@@ -122,7 +126,7 @@ class GeminiPippiAiTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @MethodSource("com.vitantonio.nagauzzi.pippichat.ai.GeminiPippiAiTestKt#blockedReplies")
+    @ArgumentsSource(BlockedReplies::class)
     @DisplayName("プロンプトや応答が拒否されるとき、返事を求めればブロックになる")
     fun isBlockedWhenPromptOrResponseIsRejected(generate: () -> GenerateContentResponse) = runTest {
         // When
@@ -135,31 +139,32 @@ class GeminiPippiAiTest {
     @Test
     @DisplayName("返事を求めている間に取り消されれば、失敗にせず取り消しの例外を投げる")
     fun rethrowsCancellation() = runTest {
-        // When
-        val thrown = runCatching { replyWith { throw CancellationException("cancelled") } }.exceptionOrNull()
-
-        // Then
-        assertTrue(thrown is CancellationException)
+        // When/Then
+        assertThrows<CancellationException> { replyWith { throw CancellationException("cancelled") } }
     }
 }
 
-private fun failedReplies(): List<Arguments> {
-    val stopped = responseStopped(response("やっ", FinishReason.MAX_TOKENS))
-    return listOf(
-        replyCase("返事が空白だけのとき、返事を求めれば失敗になる") { response(" ") },
-        replyCase("返事に文がないとき、返事を求めれば失敗になる") { response(null) },
-        replyCase("安全性以外の理由で応答が止まる例外が起きるとき、返事を求めれば失敗になる") { throw stopped },
-        replyCase("通信に失敗するとき、返事を求めれば失敗になる") { throw IOException("offline") }
-    )
+private class FailedReplies : ArgumentsProvider {
+    override fun provideArguments(parameters: ParameterDeclarations, context: ExtensionContext): Stream<out Arguments> {
+        val stopped = responseStopped(response("やっ", FinishReason.MAX_TOKENS))
+        return Stream.of(
+            replyCase("返事が空白だけのとき、返事を求めれば失敗になる") { response(" ") },
+            replyCase("返事に文がないとき、返事を求めれば失敗になる") { response(null) },
+            replyCase("安全性以外の理由で応答が止まる例外が起きるとき、返事を求めれば失敗になる") { throw stopped },
+            replyCase("通信に失敗するとき、返事を求めれば失敗になる") { throw IOException("offline") }
+        )
+    }
 }
 
-private fun blockedReplies(): List<Arguments> {
-    val stopped = responseStopped(response("", FinishReason.SAFETY))
-    return listOf(
-        replyCase("安全性を理由に終わった応答が届くとき、返事を求めればブロックになる") { response("", FinishReason.SAFETY) },
-        replyCase("プロンプトを拒否する例外が起きるとき、返事を求めればブロックになる") { throw promptBlocked() },
-        replyCase("安全性を理由に応答が止まる例外が起きるとき、返事を求めればブロックになる") { throw stopped }
-    )
+private class BlockedReplies : ArgumentsProvider {
+    override fun provideArguments(parameters: ParameterDeclarations, context: ExtensionContext): Stream<out Arguments> {
+        val stopped = responseStopped(response("", FinishReason.SAFETY))
+        return Stream.of(
+            replyCase("安全性を理由に終わった応答が届くとき、返事を求めればブロックになる") { response("", FinishReason.SAFETY) },
+            replyCase("プロンプトを拒否する例外が起きるとき、返事を求めればブロックになる") { throw promptBlocked() },
+            replyCase("安全性を理由に応答が止まる例外が起きるとき、返事を求めればブロックになる") { throw stopped }
+        )
+    }
 }
 
 private fun replyCase(name: String, generate: () -> GenerateContentResponse): Arguments = arguments(named(name, generate))

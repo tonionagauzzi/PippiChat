@@ -5,9 +5,8 @@ import androidx.room3.Room
 import com.vitantonio.nagauzzi.pippichat.database.PippiChatDatabase
 import com.vitantonio.nagauzzi.pippichat.model.ChatMessage
 import com.vitantonio.nagauzzi.pippichat.model.Sender
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -31,7 +30,7 @@ class RoomChatRepositoryTest {
     @Test
     fun `履歴に2件を追加すれば、別々のIDが付いた保存内容が返る`() = runTest {
         // Given
-        val repository = RoomChatRepository(databases.openInMemory().chatMessageDao())
+        val repository = createRepository(databases)
 
         // When
         val first = repository.add(Sender.USER, "こんにちは", TIME)
@@ -46,7 +45,7 @@ class RoomChatRepositoryTest {
     @Test
     fun `送信時刻の遅いメッセージを先に追加しても、履歴は時刻順に並ぶ`() = runTest {
         // Given
-        val repository = RoomChatRepository(databases.openInMemory().chatMessageDao())
+        val repository = createRepository(databases)
 
         // When
         repository.add(Sender.USER, "あと", TIME.plusSeconds(60))
@@ -59,7 +58,7 @@ class RoomChatRepositoryTest {
     @Test
     fun `履歴が2件あるとき、片方に失敗の印を付ければもう片方は変わらない`() = runTest {
         // Given
-        val repository = RoomChatRepository(databases.openInMemory().chatMessageDao())
+        val repository = createRepository(databases)
         val first = repository.add(Sender.USER, "あ", TIME)
         val second = repository.add(Sender.USER, "い", TIME)
 
@@ -73,7 +72,7 @@ class RoomChatRepositoryTest {
     @Test
     fun `履歴が2件あるとき、片方を削除すればもう片方だけが残る`() = runTest {
         // Given
-        val repository = RoomChatRepository(databases.openInMemory().chatMessageDao())
+        val repository = createRepository(databases)
         val first = repository.add(Sender.AI_ASSISTANT, "やっほー", TIME)
         val second = repository.add(Sender.USER, "あ", TIME)
 
@@ -87,7 +86,7 @@ class RoomChatRepositoryTest {
     @Test
     fun `履歴が2件あるとき、全件を削除すれば履歴が空になる`() = runTest {
         // Given
-        val repository = RoomChatRepository(databases.openInMemory().chatMessageDao())
+        val repository = createRepository(databases)
         repository.add(Sender.AI_ASSISTANT, "やっほー", TIME)
         repository.add(Sender.USER, "あ", TIME)
 
@@ -118,9 +117,8 @@ class RoomChatRepositoryTest {
     @Test
     fun `履歴を購読しているとき、追加や変更や全件の削除をすれば、そのたびに新しい履歴が届く`() = runTest {
         // Given
-        val repository = RoomChatRepository(databases.openInMemory().chatMessageDao())
-        val emissions = Channel<List<ChatMessage>>(Channel.UNLIMITED)
-        backgroundScope.launch { repository.messages.collect { emissions.send(it) } }
+        val repository = createRepository(databases)
+        val emissions = repository.messages.produceIn(backgroundScope)
         assertTrue(emissions.receive().isEmpty())
 
         // When
@@ -152,6 +150,9 @@ class RoomChatRepositoryTest {
 private const val DATABASE_NAME = "room-chat-repository-test.db"
 
 private val TIME = Instant.parse("2026-12-16T01:00:00Z")
+
+private fun createRepository(databases: TestDatabases) =
+    RoomChatRepository(databases.openInMemory().chatMessageDao())
 
 private class TestDatabases {
     private val context: Application = RuntimeEnvironment.getApplication()

@@ -270,7 +270,6 @@ class ChatViewModelTest {
     fun requestsGreetingWhenHistoryIsEmpty() = runTest {
         // When
         val viewModel = createViewModel(fakes)
-        runCurrent()
 
         // Then
         assertTrue(viewModel.uiState.value.isWaitingReply)
@@ -294,7 +293,6 @@ class ChatViewModelTest {
 
         // When
         val viewModel = createViewModel(fakes)
-        runCurrent()
 
         // Then
         assertTrue(fakes.aiCalls.isEmpty())
@@ -335,7 +333,6 @@ class ChatViewModelTest {
     fun showsNoticeAndGreetingRetryWhenGreetingIsBlocked() = runTest {
         // Given
         val viewModel = createViewModel(fakes)
-        runCurrent()
 
         // When
         respond(fakes.ai, AiResult.Failure(Reason.BLOCKED))
@@ -350,7 +347,6 @@ class ChatViewModelTest {
     fun showsOnlyGreetingRetryWhenGreetingIsCanceled() = runTest {
         // Given
         val viewModel = createViewModel(fakes)
-        runCurrent()
 
         // When
         viewModel.cancel()
@@ -393,7 +389,6 @@ class ChatViewModelTest {
         // Given
         repeat(25) { fakes.repository.add(if (it % 2 == 0) Sender.AI_ASSISTANT else Sender.USER, "$it", fakes.clock.now) }
         val viewModel = createViewModel(fakes)
-        runCurrent()
 
         // When
         sendText(viewModel, "さいご")
@@ -446,7 +441,6 @@ class ChatViewModelTest {
 
         // When
         createViewModel(fakes)
-        runCurrent()
 
         // Then
         assertEquals("あたらしい プロンプト", fakes.aiCalls.single().systemPrompt)
@@ -558,19 +552,20 @@ private class Fakes {
     suspend fun messages() = repository.messages.first()
 }
 
-private fun createViewModel(fakes: Fakes) =
-    ChatViewModel(fakes.repository, fakes.ai, fakes.clock, fakes.systemPromptRepository)
+private fun TestScope.createViewModel(fakes: Fakes): ChatViewModel {
+    val viewModel = ChatViewModel(fakes.repository, fakes.ai, fakes.clock, fakes.systemPromptRepository)
+    runCurrent()
+    return viewModel
+}
 
 private fun TestScope.createViewModelAfterGreeting(fakes: Fakes): ChatViewModel {
     val viewModel = createViewModel(fakes)
-    runCurrent()
     respond(fakes.ai, AiResult.Success("やっほー"))
     return viewModel
 }
 
 private fun TestScope.createViewModelAfterFailedGreeting(fakes: Fakes): ChatViewModel {
     val viewModel = createViewModel(fakes)
-    runCurrent()
     respond(fakes.ai, AiResult.Failure(Reason.OTHER))
     return viewModel
 }

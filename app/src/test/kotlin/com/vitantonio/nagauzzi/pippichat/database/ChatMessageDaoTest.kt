@@ -2,9 +2,8 @@ package com.vitantonio.nagauzzi.pippichat.database
 
 import androidx.room3.Room
 import com.vitantonio.nagauzzi.pippichat.model.Sender
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -100,8 +99,7 @@ class ChatMessageDaoTest {
     @Test
     fun `一覧を購読しているとき、追加や変更や削除をすれば、そのたびに新しい一覧が届く`() = runTest {
         // Given
-        val emissions = Channel<List<ChatMessageEntity>>(Channel.UNLIMITED)
-        backgroundScope.launch { dao.observeAll().collect { emissions.send(it) } }
+        val emissions = dao.observeAll().produceIn(backgroundScope)
         assertTrue(emissions.receive().isEmpty())
 
         // When
