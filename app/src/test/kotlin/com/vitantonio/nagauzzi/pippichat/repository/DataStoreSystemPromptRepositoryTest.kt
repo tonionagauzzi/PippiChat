@@ -16,28 +16,39 @@ class DataStoreSystemPromptRepositoryTest {
     val temporaryFolder = TemporaryFolder()
 
     @Test
-    fun defaultPromptIsUsedBeforeSaving() = runTest {
+    fun `何も保存していないときプロンプトを読めば既定のプロンプトになる`() = runTest {
+        // Given
         val repository = createRepository(temporaryFolder.root)
 
-        assertEquals(DEFAULT_SYSTEM_PROMPT, repository.systemPrompt.first())
+        // When
+        val prompt = repository.systemPrompt.first()
+
+        // Then
+        assertEquals(DEFAULT_SYSTEM_PROMPT, prompt)
     }
 
     @Test
-    fun savedPromptCanBeReadBack() = runTest {
+    fun `プロンプトを保存すれば保存した文を読み出せる`() = runTest {
+        // Given
         val repository = createRepository(temporaryFolder.root)
 
+        // When
         repository.save("あたらしい プロンプト")
 
+        // Then
         assertEquals("あたらしい プロンプト", repository.systemPrompt.first())
     }
 
     @Test
-    fun laterSaveReplacesEarlierOne() = runTest {
+    fun `保存済みのとき別のプロンプトを保存すれば新しい文に置き換わる`() = runTest {
+        // Given
         val repository = createRepository(temporaryFolder.root)
-
         repository.save("いちばんめ")
+
+        // When
         repository.save("にばんめ")
 
+        // Then
         assertEquals("にばんめ", repository.systemPrompt.first())
     }
 }

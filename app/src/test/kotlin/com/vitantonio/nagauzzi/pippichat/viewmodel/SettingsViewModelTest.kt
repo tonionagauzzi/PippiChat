@@ -24,12 +24,15 @@ class SettingsViewModelTest {
     private val repository = InMemorySystemPromptRepository()
 
     @Test
-    fun draftStartsWithTheSavedPrompt() = runTest {
+    fun `保存済みのプロンプトがあるとき設定を開けばその文が下書きになる`() = runTest {
+        // Given
         repository.save("ほぞんずみ")
 
+        // When
         val viewModel = SettingsViewModel(repository)
         runCurrent()
 
+        // Then
         val state = viewModel.uiState.value
         assertEquals("ほぞんずみ", state.draft)
         assertTrue(state.isLoaded)
@@ -38,35 +41,43 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun draftStartsWithTheDefaultPromptWhenNothingIsSaved() = runTest {
+    fun `保存済みのプロンプトがないとき設定を開けば既定のプロンプトが下書きになる`() = runTest {
+        // When
         val viewModel = SettingsViewModel(repository)
         runCurrent()
 
+        // Then
         assertEquals(DEFAULT_SYSTEM_PROMPT, viewModel.uiState.value.draft)
     }
 
     @Test
-    fun editingDoesNotSaveUntilAsked() = runTest {
+    fun `設定を開いているとき下書きを書き換えても保存するまでプロンプトは変わらない`() = runTest {
+        // Given
         val viewModel = SettingsViewModel(repository)
         runCurrent()
 
+        // When
         viewModel.onDraftChange("かきかえた")
         runCurrent()
 
+        // Then
         assertEquals("かきかえた", viewModel.uiState.value.draft)
         assertTrue(viewModel.uiState.value.canSave)
         assertEquals(DEFAULT_SYSTEM_PROMPT, repository.systemPrompt.first())
     }
 
     @Test
-    fun savingStoresTheDraftAndShowsItWasSaved() = runTest {
+    fun `下書きを書き換えたとき保存すればプロンプトが変わり保存済みの表示が出る`() = runTest {
+        // Given
         val viewModel = SettingsViewModel(repository)
         runCurrent()
         viewModel.onDraftChange("かきかえた")
 
+        // When
         viewModel.save()
         runCurrent()
 
+        // Then
         val state = viewModel.uiState.value
         assertEquals("かきかえた", repository.systemPrompt.first())
         assertTrue(state.showsSaved)
@@ -75,72 +86,95 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun editingAfterSavingHidesTheSavedMark() = runTest {
+    fun `保存済みの表示が出ているとき下書きを書き換えれば表示が消えて再び保存できる`() = runTest {
+        // Given
         val viewModel = SettingsViewModel(repository)
         runCurrent()
         viewModel.onDraftChange("かきかえた")
         viewModel.save()
         runCurrent()
 
+        // When
         viewModel.onDraftChange("もういちど かきかえた")
 
+        // Then
         assertFalse(viewModel.uiState.value.showsSaved)
         assertTrue(viewModel.uiState.value.canSave)
     }
 
     @Test
-    fun unchangedDraftCannotBeSaved() = runTest {
+    fun `下書きを書き換えたとき元の文に戻せば保存できなくなる`() = runTest {
+        // Given
         val viewModel = SettingsViewModel(repository)
         runCurrent()
         viewModel.onDraftChange("かきかえた")
+
+        // When
         viewModel.onDraftChange(DEFAULT_SYSTEM_PROMPT)
 
+        // Then
         assertFalse(viewModel.uiState.value.canSave)
     }
 
     @Test
-    fun blankDraftCannotBeSaved() = runTest {
+    fun `下書きが空白だけのとき保存してもプロンプトは変わらない`() = runTest {
+        // Given
         val viewModel = SettingsViewModel(repository)
         runCurrent()
-
         viewModel.onDraftChange("  \n")
+
+        // When
         viewModel.save()
         runCurrent()
 
+        // Then
         assertFalse(viewModel.uiState.value.canSave)
         assertEquals(DEFAULT_SYSTEM_PROMPT, repository.systemPrompt.first())
     }
 
     @Test
-    fun cannotSaveAgainWhileSaving() = runTest {
+    fun `保存中のときもう一度保存しても保存は1回だけになる`() = runTest {
+        // Given
         val slow = SlowSystemPromptRepository()
         val viewModel = SettingsViewModel(slow)
         runCurrent()
         viewModel.onDraftChange("かきかえた")
 
+        // When
         viewModel.save()
         runCurrent()
 
+        // Then
         assertTrue(viewModel.uiState.value.isSaving)
         assertFalse(viewModel.uiState.value.canSave)
+
+        // When
         viewModel.save()
         runCurrent()
+
+        // Then
         assertEquals(1, slow.saveCount)
 
+        // When
         slow.finishSaving()
         runCurrent()
+
+        // Then
         assertFalse(viewModel.uiState.value.isSaving)
         assertTrue(viewModel.uiState.value.showsSaved)
     }
 
     @Test
-    fun editsBeforeLoadingAreIgnored() = runTest {
+    fun `設定の読み込みが終わっていないとき下書きを書き換えても無視される`() = runTest {
+        // Given
         repository.save("ほぞんずみ")
         val viewModel = SettingsViewModel(repository)
 
+        // When
         viewModel.onDraftChange("はやすぎる へんしゅう")
         runCurrent()
 
+        // Then
         assertEquals("ほぞんずみ", viewModel.uiState.value.draft)
     }
 }

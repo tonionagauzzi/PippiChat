@@ -13,15 +13,18 @@ class ChatListItemTest {
     private val tokyo = ZoneId.of("Asia/Tokyo")
 
     @Test
-    fun insertsDateSeparatorWhereTheLocalDateChanges() {
+    fun `東京の日付が途中で変わるとき一覧を作れば変わり目に日付の区切りが入る`() {
+        // Given
         val messages = listOf(
             ChatMessage(1, Sender.AI_ASSISTANT, "やっほー", Instant.parse("2026-12-15T14:58:00Z")),
             ChatMessage(2, Sender.USER, "おはよう", Instant.parse("2026-12-15T14:59:00Z")),
             ChatMessage(3, Sender.AI_ASSISTANT, "おはよう", Instant.parse("2026-12-15T15:01:00Z"))
         )
 
+        // When
         val items = buildChatListItems(messages, tokyo)
 
+        // Then
         assertEquals(
             listOf(
                 ChatListItem.DateSeparator(LocalDate.of(2026, 12, 15)),
@@ -35,13 +38,16 @@ class ChatListItemTest {
     }
 
     @Test
-    fun padsMonthDayHourAndMinuteWithZeros() {
+    fun `時と分が1桁のとき一覧を作れば0で埋めた2桁の時刻になる`() {
+        // Given
         val messages = listOf(
             ChatMessage(1, Sender.USER, "あ", Instant.parse("2027-01-02T00:05:00Z"), failed = true)
         )
 
+        // When
         val items = buildChatListItems(messages, tokyo)
 
+        // Then
         assertEquals(
             listOf(
                 ChatListItem.DateSeparator(LocalDate.of(2027, 1, 2)),
@@ -52,22 +58,33 @@ class ChatListItemTest {
     }
 
     @Test
-    fun dateSeparatorLabelIsMonthAndDayWithZeros() {
-        assertEquals("01/02", ChatListItem.DateSeparator(LocalDate.of(2027, 1, 2)).label)
-        assertEquals("12/16", ChatListItem.DateSeparator(LocalDate.of(2026, 12, 16)).label)
+    fun `月と日が1桁のとき日付の区切りを表示すれば0で埋めた2桁になる`() {
+        // When
+        val january = ChatListItem.DateSeparator(LocalDate.of(2027, 1, 2)).label
+        val december = ChatListItem.DateSeparator(LocalDate.of(2026, 12, 16)).label
+
+        // Then
+        assertEquals("01/02", january)
+        assertEquals("12/16", december)
     }
 
     @Test
-    fun dateSeparatorKeysDifferAcrossYears() {
+    fun `年だけが違うとき日付の区切りを比べれば表示は同じでもキーは異なる`() {
+        // Given
         val thisYear = ChatListItem.DateSeparator(LocalDate.of(2026, 12, 16))
         val nextYear = ChatListItem.DateSeparator(LocalDate.of(2027, 12, 16))
 
+        // When/Then
         assertEquals(thisYear.label, nextYear.label)
         assertNotEquals(thisYear.key, nextYear.key)
     }
 
     @Test
-    fun returnsNothingForEmptyHistory() {
-        assertEquals(emptyList<ChatListItem>(), buildChatListItems(emptyList(), tokyo))
+    fun `履歴が空のとき一覧を作れば何も入らない`() {
+        // When
+        val items = buildChatListItems(emptyList(), tokyo)
+
+        // Then
+        assertEquals(emptyList<ChatListItem>(), items)
     }
 }

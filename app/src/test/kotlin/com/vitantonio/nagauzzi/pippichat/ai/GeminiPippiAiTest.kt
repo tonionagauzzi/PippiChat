@@ -23,18 +23,22 @@ import java.time.Instant
 
 class GeminiPippiAiTest {
     @Test
-    fun passesSystemPromptAndAsksForGreetingWhenHistoryIsEmpty() = runTest {
+    fun `履歴が空のとき返事を求めればプロンプトとあいさつの指示が送られる`() = runTest {
+        // Given
         val client = RecordingGeminiClient { response("やっほー") }
 
+        // When
         GeminiPippiAi(client).reply("プロンプト", emptyList())
 
+        // Then
         assertEquals("プロンプト", client.systemPrompt)
         assertEquals(listOf("user"), client.contents.map { it.role })
         assertEquals(listOf(GeminiPippiAi.GREETING_INSTRUCTION), client.contents.single().texts())
     }
 
     @Test
-    fun mapsSenderToGeminiRole() = runTest {
+    fun `利用者とAIの発言があるとき返事を求めれば送り手に応じた役割で送られる`() = runTest {
+        // Given
         val client = RecordingGeminiClient { response("うん") }
         val history = listOf(
             message(1, Sender.USER, "こんにちは"),
@@ -42,29 +46,35 @@ class GeminiPippiAiTest {
             message(3, Sender.USER, "あそぼう")
         )
 
+        // When
         GeminiPippiAi(client).reply("プロンプト", history)
 
+        // Then
         assertEquals(listOf("user", "model", "user"), client.contents.map { it.role })
         assertEquals(listOf("こんにちは", "やっほー", "あそぼう"), client.contents.flatMap { it.texts() })
     }
 
     @Test
-    fun startsWithGreetingInstructionWhenHistoryStartsWithAiAssistant() = runTest {
+    fun `履歴がAIの発言から始まるとき返事を求めれば先頭にあいさつの指示が補われる`() = runTest {
+        // Given
         val client = RecordingGeminiClient { response("いいね") }
         val history = listOf(
             message(1, Sender.AI_ASSISTANT, "なにして あそんだの？"),
             message(2, Sender.USER, "こうえん")
         )
 
+        // When
         GeminiPippiAi(client).reply("プロンプト", history)
 
+        // Then
         assertEquals(listOf("user", "model", "user"), client.contents.map { it.role })
         assertEquals(listOf(GeminiPippiAi.GREETING_INSTRUCTION), client.contents.first().texts())
         assertEquals(listOf("なにして あそんだの？"), client.contents[1].texts())
     }
 
     @Test
-    fun mergesConsecutiveUserMessagesIntoOneTurn() = runTest {
+    fun `利用者の発言が続くとき返事を求めれば1つの発言にまとめて送られる`() = runTest {
+        // Given
         val client = RecordingGeminiClient { response("そうなんだ") }
         val history = listOf(
             message(1, Sender.AI_ASSISTANT, "やっほー"),
@@ -72,58 +82,98 @@ class GeminiPippiAiTest {
             message(3, Sender.USER, "きいて")
         )
 
+        // When
         GeminiPippiAi(client).reply("プロンプト", history)
 
+        // Then
         assertEquals(listOf("user", "model", "user"), client.contents.map { it.role })
         assertEquals(listOf("ねえ", "きいて"), client.contents.last().texts())
     }
 
     @Test
-    fun returnsTrimmedTextOnSuccess() = runTest {
-        assertEquals(AiResult.Success("やっほー！"), replyWith { response("やっほー！\n") })
+    fun `返事の末尾に改行があるとき返事を求めれば改行を除いた文で成功になる`() = runTest {
+        // When
+        val result = replyWith { response("やっほー！\n") }
+
+        // Then
+        assertEquals(AiResult.Success("やっほー！"), result)
     }
 
     @Test
-    fun returnsFailureWhenReplyIsBlank() = runTest {
-        assertEquals(AiResult.Failure(Reason.OTHER), replyWith { response(" ") })
+    fun `返事が空白だけのとき返事を求めれば失敗になる`() = runTest {
+        // When
+        val result = replyWith { response(" ") }
+
+        // Then
+        assertEquals(AiResult.Failure(Reason.OTHER), result)
     }
 
     @Test
-    fun returnsFailureWhenReplyHasNoText() = runTest {
-        assertEquals(AiResult.Failure(Reason.OTHER), replyWith { response(null) })
+    fun `返事に文がないとき返事を求めれば失敗になる`() = runTest {
+        // When
+        val result = replyWith { response(null) }
+
+        // Then
+        assertEquals(AiResult.Failure(Reason.OTHER), result)
     }
 
     @Test
-    fun returnsBlockedWhenResponseFinishedBySafety() = runTest {
-        assertEquals(AiResult.Failure(Reason.BLOCKED), replyWith { response("", FinishReason.SAFETY) })
+    fun `安全性を理由に終わった応答が届くとき返事を求めればブロックになる`() = runTest {
+        // When
+        val result = replyWith { response("", FinishReason.SAFETY) }
+
+        // Then
+        assertEquals(AiResult.Failure(Reason.BLOCKED), result)
     }
 
     @Test
-    fun returnsBlockedWhenPromptIsBlocked() = runTest {
-        assertEquals(AiResult.Failure(Reason.BLOCKED), replyWith { throw promptBlocked() })
+    fun `プロンプトを拒否する例外が起きるとき返事を求めればブロックになる`() = runTest {
+        // When
+        val result = replyWith { throw promptBlocked() }
+
+        // Then
+        assertEquals(AiResult.Failure(Reason.BLOCKED), result)
     }
 
     @Test
-    fun returnsBlockedWhenResponseIsStoppedBySafety() = runTest {
+    fun `安全性を理由に応答が止まる例外が起きるとき返事を求めればブロックになる`() = runTest {
+        // Given
         val stopped = responseStopped(response("", FinishReason.SAFETY))
-        assertEquals(AiResult.Failure(Reason.BLOCKED), replyWith { throw stopped })
+
+        // When
+        val result = replyWith { throw stopped }
+
+        // Then
+        assertEquals(AiResult.Failure(Reason.BLOCKED), result)
     }
 
     @Test
-    fun returnsFailureWhenResponseIsStoppedForOtherReason() = runTest {
+    fun `安全性以外の理由で応答が止まる例外が起きるとき返事を求めれば失敗になる`() = runTest {
+        // Given
         val stopped = responseStopped(response("やっ", FinishReason.MAX_TOKENS))
-        assertEquals(AiResult.Failure(Reason.OTHER), replyWith { throw stopped })
+
+        // When
+        val result = replyWith { throw stopped }
+
+        // Then
+        assertEquals(AiResult.Failure(Reason.OTHER), result)
     }
 
     @Test
-    fun returnsFailureWhenRequestFails() = runTest {
-        assertEquals(AiResult.Failure(Reason.OTHER), replyWith { throw IOException("offline") })
+    fun `通信に失敗するとき返事を求めれば失敗になる`() = runTest {
+        // When
+        val result = replyWith { throw IOException("offline") }
+
+        // Then
+        assertEquals(AiResult.Failure(Reason.OTHER), result)
     }
 
     @Test
-    fun rethrowsCancellation() = runTest {
+    fun `返事を求めている間に取り消されれば失敗にせず取り消しの例外を投げる`() = runTest {
+        // When
         val thrown = runCatching { replyWith { throw CancellationException("cancelled") } }.exceptionOrNull()
 
+        // Then
         assertTrue(thrown is CancellationException)
     }
 }

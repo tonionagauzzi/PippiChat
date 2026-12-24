@@ -32,18 +32,25 @@ class ChatMessageDaoTest {
     }
 
     @Test
-    fun observeAllReturnsMessagesInOrderOfSentTimeThenInsertion() = runTest {
+    fun `送信時刻が前後するとき一覧を読めば時刻順に並び、同じ時刻なら追加順になる`() = runTest {
+        // Given
         dao.insert(entity("あと", sentAtEpochMilli = TIME + 1))
         dao.insert(entity("さき1"))
         dao.insert(entity("さき2"))
 
-        assertEquals(listOf("さき1", "さき2", "あと"), dao.observeAll().first().map { it.text })
+        // When
+        val messages = dao.observeAll().first()
+
+        // Then
+        assertEquals(listOf("さき1", "さき2", "あと"), messages.map { it.text })
     }
 
     @Test
-    fun insertReturnsTheGeneratedId() = runTest {
+    fun `メッセージを追加すれば付けられたIDが返り内容が保存される`() = runTest {
+        // When
         val id = dao.insert(entity("あ", sender = Sender.AI_ASSISTANT))
 
+        // Then
         val stored = dao.observeAll().first().single()
         assertEquals(id, stored.id)
         assertEquals(Sender.AI_ASSISTANT, stored.sender)
@@ -51,49 +58,68 @@ class ChatMessageDaoTest {
     }
 
     @Test
-    fun markFailedChangesOnlyTheTargetMessage() = runTest {
+    fun `メッセージが2件あるとき片方に失敗の印を付ければその1件だけに付く`() = runTest {
+        // Given
         val first = dao.insert(entity("あ"))
         val second = dao.insert(entity("い"))
 
+        // When
         dao.markFailed(second)
 
+        // Then
         assertEquals(listOf(false, true), dao.observeAll().first().map { it.failed })
         assertEquals(listOf(first, second), dao.observeAll().first().map { it.id })
     }
 
     @Test
-    fun deleteRemovesOnlyTheTargetMessage() = runTest {
+    fun `メッセージが2件あるとき片方を削除すればその1件だけが消える`() = runTest {
+        // Given
         dao.insert(entity("あ"))
         val second = dao.insert(entity("い"))
 
+        // When
         dao.delete(second)
 
+        // Then
         assertEquals(listOf("あ"), dao.observeAll().first().map { it.text })
     }
 
     @Test
-    fun deleteAllRemovesEveryMessage() = runTest {
+    fun `メッセージが2件あるとき全件を削除すれば一覧が空になる`() = runTest {
+        // Given
         dao.insert(entity("あ"))
         dao.insert(entity("い"))
 
+        // When
         dao.deleteAll()
 
+        // Then
         assertTrue(dao.observeAll().first().isEmpty())
     }
 
     @Test
-    fun observeAllEmitsAfterEveryChange() = runTest {
+    fun `一覧を購読しているとき追加や変更や削除をすれば、そのたびに新しい一覧が届く`() = runTest {
+        // Given
         val emissions = Channel<List<ChatMessageEntity>>(Channel.UNLIMITED)
         backgroundScope.launch { dao.observeAll().collect { emissions.send(it) } }
         assertTrue(emissions.receive().isEmpty())
 
+        // When
         val id = dao.insert(entity("あ"))
+
+        // Then
         assertEquals(listOf("あ"), emissions.receive().map { it.text })
 
+        // When
         dao.markFailed(id)
+
+        // Then
         assertTrue(emissions.receive().single().failed)
 
+        // When
         dao.delete(id)
+
+        // Then
         assertTrue(emissions.receive().isEmpty())
     }
 }
