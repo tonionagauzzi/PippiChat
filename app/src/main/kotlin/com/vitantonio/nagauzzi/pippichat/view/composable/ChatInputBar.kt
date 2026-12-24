@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -24,16 +26,21 @@ import com.vitantonio.nagauzzi.pippichat.R
 import com.vitantonio.nagauzzi.pippichat.view.theme.BubbleText
 import com.vitantonio.nagauzzi.pippichat.view.theme.InputBarBackground
 import com.vitantonio.nagauzzi.pippichat.view.theme.InputFieldBackground
+import com.vitantonio.nagauzzi.pippichat.view.theme.ListeningBackground
 import com.vitantonio.nagauzzi.pippichat.view.theme.SendEnabled
+import com.vitantonio.nagauzzi.pippichat.viewmodel.InputButton
 
 @Composable
 internal fun ChatInputBar(
     input: String,
+    inputButton: InputButton,
     canSend: Boolean,
     isWaitingReply: Boolean,
     onInputChange: (String) -> Unit,
     onSend: () -> Unit,
     onCancel: () -> Unit,
+    onStartListening: () -> Unit,
+    onCancelListening: () -> Unit,
 ) {
     Surface(color = InputBarBackground) {
         Row(
@@ -46,6 +53,11 @@ internal fun ChatInputBar(
                 value = input,
                 onValueChange = onInputChange,
                 modifier = Modifier.weight(1f),
+                placeholder = {
+                    if (inputButton == InputButton.CANCEL_LISTENING) {
+                        Text(stringResource(R.string.listening))
+                    }
+                },
                 maxLines = 4,
                 shape = RoundedCornerShape(20.dp),
                 colors = TextFieldDefaults.colors(
@@ -66,12 +78,31 @@ internal fun ChatInputBar(
                     )
                 }
             }
-            IconButton(onClick = onSend, enabled = canSend) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_send),
-                    contentDescription = stringResource(R.string.send),
-                    tint = if (canSend) SendEnabled else Color.LightGray
-                )
+            when (inputButton) {
+                InputButton.SEND -> IconButton(onClick = onSend, enabled = canSend) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_send),
+                        contentDescription = stringResource(R.string.send),
+                        tint = if (canSend) SendEnabled else Color.LightGray
+                    )
+                }
+                InputButton.START_LISTENING -> IconButton(onClick = onStartListening) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_mic),
+                        contentDescription = stringResource(R.string.start_listening),
+                        tint = SendEnabled
+                    )
+                }
+                InputButton.CANCEL_LISTENING -> IconButton(
+                    onClick = onCancelListening,
+                    colors = IconButtonDefaults.iconButtonColors(containerColor = ListeningBackground)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_mic),
+                        contentDescription = stringResource(R.string.cancel_listening),
+                        tint = Color.White
+                    )
+                }
             }
         }
     }

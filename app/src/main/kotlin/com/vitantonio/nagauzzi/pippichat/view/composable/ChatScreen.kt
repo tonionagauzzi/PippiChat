@@ -1,5 +1,8 @@
 package com.vitantonio.nagauzzi.pippichat.view.composable
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitantonio.nagauzzi.pippichat.R
 import com.vitantonio.nagauzzi.pippichat.model.Sender
@@ -37,16 +41,29 @@ import java.time.LocalDate
 @Composable
 internal fun ChatScreen(viewModel: ChatViewModel, onSettingsClick: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // 許可が済んでいれば、ダイアログを出さずに結果だけが届く
+    val microphonePermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) viewModel.startListening()
+    }
+    LifecycleStartEffect(viewModel) {
+        onStopOrDispose { viewModel.cancelListening() }
+    }
     ChatContent(
         state = state,
         onInputChange = viewModel::onInputChange,
         onSend = viewModel::send,
         onCancel = viewModel::cancel,
+        onStartListening = { microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
+        onCancelListening = viewModel::cancelListening,
         onResend = viewModel::resend,
         onSpeakAgain = viewModel::speakAgain,
         onRetryGreeting = viewModel::retryGreeting,
         onStartNewChat = viewModel::startNewChat,
-        onSettingsClick = onSettingsClick
+        onSettingsClick = {
+            // 認証の画面が重なっている間は、チャット画面が裏に回った扱いにならないことがある
+            viewModel.cancelListening()
+            onSettingsClick()
+        }
     )
 }
 
@@ -56,6 +73,8 @@ private fun ChatContent(
     onInputChange: (String) -> Unit,
     onSend: () -> Unit,
     onCancel: () -> Unit,
+    onStartListening: () -> Unit,
+    onCancelListening: () -> Unit,
     onResend: (Long) -> Unit,
     onSpeakAgain: (Long) -> Unit,
     onRetryGreeting: () -> Unit,
@@ -68,11 +87,14 @@ private fun ChatContent(
         bottomBar = {
             ChatInputBar(
                 input = state.input,
+                inputButton = state.inputButton,
                 canSend = state.canSend,
                 isWaitingReply = state.isWaitingReply,
                 onInputChange = onInputChange,
                 onSend = onSend,
-                onCancel = onCancel
+                onCancel = onCancel,
+                onStartListening = onStartListening,
+                onCancelListening = onCancelListening
             )
         }
     ) { padding ->
@@ -169,7 +191,7 @@ private val previewItems = listOf(
 @Composable
 private fun ChatContentPreview(state: ChatUiState) {
     PippiChatTheme {
-        ChatContent(state, {}, {}, {}, {}, {}, {}, {}, {})
+        ChatContent(state, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
     }
 }
 
@@ -177,6 +199,18 @@ private fun ChatContentPreview(state: ChatUiState) {
 @Composable
 private fun ConversationPreview() {
     ChatContentPreview(ChatUiState(items = previewItems, input = "たのしかった"))
+}
+
+@Preview
+@Composable
+private fun StartListeningPreview() {
+    ChatContentPreview(ChatUiState(items = previewItems, isVoiceInputAvailable = true))
+}
+
+@Preview
+@Composable
+private fun ListeningPreview() {
+    ChatContentPreview(ChatUiState(items = previewItems, isVoiceInputAvailable = true, isListening = true))
 }
 
 @Preview
