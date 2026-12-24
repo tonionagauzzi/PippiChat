@@ -8,7 +8,7 @@ import java.time.Instant
 internal interface ChatRepository {
     val messages: Flow<List<ChatMessage>>
 
-    suspend fun add(sender: Sender, text: String, sentAt: Instant): ChatMessage
+    suspend fun add(sender: Sender, text: String, sentAt: Instant, speechText: String? = null): ChatMessage
 
     suspend fun markFailed(id: Long)
 

@@ -15,8 +15,14 @@ internal class RoomChatRepository(
     override val messages: Flow<List<ChatMessage>> =
         dao.observeAll().map { entities -> entities.map { it.toChatMessage() } }
 
-    override suspend fun add(sender: Sender, text: String, sentAt: Instant): ChatMessage {
-        val entity = ChatMessageEntity(sender = sender, text = text, sentAtEpochMilli = sentAt.toEpochMilli(), failed = false)
+    override suspend fun add(sender: Sender, text: String, sentAt: Instant, speechText: String?): ChatMessage {
+        val entity = ChatMessageEntity(
+            sender = sender,
+            text = text,
+            sentAtEpochMilli = sentAt.toEpochMilli(),
+            failed = false,
+            speechText = speechText
+        )
         val id = dao.insert(entity)
         return entity.copy(id = id).toChatMessage()
     }

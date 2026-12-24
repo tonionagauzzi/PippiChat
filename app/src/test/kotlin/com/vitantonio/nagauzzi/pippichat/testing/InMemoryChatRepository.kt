@@ -14,8 +14,8 @@ internal class InMemoryChatRepository : ChatRepository {
 
     override val messages: StateFlow<List<ChatMessage>> = state
 
-    override suspend fun add(sender: Sender, text: String, sentAt: Instant): ChatMessage {
-        val message = ChatMessage(nextId++, sender, text, sentAt)
+    override suspend fun add(sender: Sender, text: String, sentAt: Instant, speechText: String?): ChatMessage {
+        val message = ChatMessage(nextId++, sender, text, sentAt, speechText = speechText)
         state.update { it + message }
         return message
     }

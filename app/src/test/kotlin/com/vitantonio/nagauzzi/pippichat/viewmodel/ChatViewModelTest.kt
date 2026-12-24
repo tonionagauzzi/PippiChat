@@ -66,6 +66,23 @@ class ChatViewModelTest {
     }
 
     @Test
+    @DisplayName("返事待ちのとき、AIの返事が届けば表示用と読み上げ用の文が保存される")
+    fun savesDisplayTextAndSpeechTextWhenReplyArrives() = runTest {
+        // Given
+        val viewModel = createViewModelAfterGreeting(fakes)
+        sendText(viewModel, "こうえん いった")
+
+        // When
+        respond(fakes.ai, AiResult.Success(displayText = "こうえんだね", speechText = "公園だね"))
+
+        // Then
+        val messages = fakes.messages()
+        assertEquals("こうえんだね", messages.last().text)
+        assertEquals("公園だね", messages.last().speechText)
+        assertEquals(null, messages[1].speechText)
+    }
+
+    @Test
     @DisplayName("入力が140文字を超えるとき、送れば先頭の140文字だけが送られる")
     fun sendsOnlyFirst140Characters() = runTest {
         // Given

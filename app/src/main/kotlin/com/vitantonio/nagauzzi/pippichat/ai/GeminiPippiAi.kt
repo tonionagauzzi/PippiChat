@@ -42,9 +42,11 @@ internal class GeminiPippiAi(
         }
         for (message in this) {
             val role = if (message.sender == Sender.USER) ROLE_USER else ROLE_MODEL
+            // 表示用の分かち書きより文脈が伝わりやすいので、読み上げ用の文があればそちらを渡す
+            val text = message.speechText ?: message.text
             // 返事のないままの子どもの発言が続くと同じ役割が並ぶので、1 つの発言にまとめる
             val last = turns.lastOrNull()
-            if (last?.first == role) last.second += message.text else turns += role to mutableListOf(message.text)
+            if (last?.first == role) last.second += text else turns += role to mutableListOf(text)
         }
         return turns.map { turn -> content(turn.first) { turn.second.forEach { text(it) } } }
     }

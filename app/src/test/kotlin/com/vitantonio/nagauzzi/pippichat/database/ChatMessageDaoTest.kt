@@ -57,6 +57,16 @@ class ChatMessageDaoTest {
     }
 
     @Test
+    fun `読み上げ用の文があるメッセージとないメッセージを追加すれば、一覧でもその有無のまま読み出せる`() = runTest {
+        // When
+        dao.insert(entity("こうえんだね", sender = Sender.AI_ASSISTANT).copy(speechText = "公園だね"))
+        dao.insert(entity("うん"))
+
+        // Then
+        assertEquals(listOf("公園だね", null), dao.observeAll().first().map { it.speechText })
+    }
+
+    @Test
     fun `メッセージが2件あるとき、片方に失敗の印を付ければその1件だけに付く`() = runTest {
         // Given
         val first = dao.insert(entity("あ"))

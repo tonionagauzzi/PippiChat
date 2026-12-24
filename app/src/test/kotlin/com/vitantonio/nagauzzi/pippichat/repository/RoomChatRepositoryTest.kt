@@ -98,11 +98,11 @@ class RoomChatRepositoryTest {
     }
 
     @Test
-    fun `ファイルに履歴を保存したとき、データベースを開き直しても履歴と失敗の印が残る`() = runTest {
+    fun `ファイルに履歴を保存したとき、データベースを開き直しても履歴と読み上げ用の文と失敗の印が残る`() = runTest {
         // Given
         val firstDatabase = databases.openFile()
         val before = RoomChatRepository(firstDatabase.chatMessageDao())
-        val greeting = before.add(Sender.AI_ASSISTANT, "やっほー", TIME)
+        val greeting = before.add(Sender.AI_ASSISTANT, "きょうは なにを したの？", TIME, speechText = "今日は何をしたの？")
         val failed = before.add(Sender.USER, "こんにちは", TIME.plusSeconds(1))
         before.markFailed(failed.id)
         databases.close(firstDatabase)
@@ -112,6 +112,7 @@ class RoomChatRepositoryTest {
 
         // Then
         assertEquals(listOf(greeting, failed.copy(failed = true)), after.messages.first())
+        assertEquals("今日は何をしたの？", greeting.speechText)
     }
 
     @Test

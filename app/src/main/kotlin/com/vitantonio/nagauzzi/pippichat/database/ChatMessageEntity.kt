@@ -14,7 +14,8 @@ internal data class ChatMessageEntity(
     val text: String,
     val sentAtEpochMilli: Long,
     val failed: Boolean,
+    val speechText: String? = null,
 )
 
 internal fun ChatMessageEntity.toChatMessage(): ChatMessage =
-    ChatMessage(id, sender, text, Instant.ofEpochMilli(sentAtEpochMilli), failed)
+    ChatMessage(id, sender, text, Instant.ofEpochMilli(sentAtEpochMilli), failed, speechText)

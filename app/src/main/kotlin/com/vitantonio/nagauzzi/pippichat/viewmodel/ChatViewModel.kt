@@ -111,7 +111,7 @@ internal class ChatViewModel(
                 throw e
             }
             when (result) {
-                is AiResult.Success -> addAiAssistantMessage(result.displayText)
+                is AiResult.Success -> addAiAssistantMessage(result)
                 is AiResult.Failure -> local.update { it.copy(greetingFailed = true, showsNotice = true) }
             }
         }
@@ -127,7 +127,7 @@ internal class ChatViewModel(
             throw e
         }
         when (result) {
-            is AiResult.Success -> addAiAssistantMessage(result.displayText)
+            is AiResult.Success -> addAiAssistantMessage(result)
             is AiResult.Failure -> when (result.reason) {
                 Reason.BLOCKED -> {
                     repository.delete(message.id)
@@ -144,8 +144,8 @@ internal class ChatViewModel(
     private suspend fun askAi(history: List<ChatMessage>): AiResult =
         ai.reply(systemPromptRepository.systemPrompt.first(), history)
 
-    private suspend fun addAiAssistantMessage(text: String) {
-        repository.add(Sender.AI_ASSISTANT, text, clock.instant())
+    private suspend fun addAiAssistantMessage(reply: AiResult.Success) {
+        repository.add(Sender.AI_ASSISTANT, reply.displayText, clock.instant(), reply.speechText)
     }
 
     private fun launchRequest(block: suspend () -> Unit) {

@@ -67,6 +67,24 @@ class GeminiPippiAiTest {
     }
 
     @Test
+    @DisplayName("AIの発言に読み上げ用の文があるとき、返事を求めれば読み上げ用の文が送られる")
+    fun sendsSpeechTextOfAiMessages() = runTest {
+        // Given
+        val client = RecordingGeminiClient { response(replyJson("うん", "うん")) }
+        val history = listOf(
+            message(1, Sender.USER, "こうえん いった"),
+            message(2, Sender.AI_ASSISTANT, "こうえんで あそんだんだね！").copy(speechText = "公園で遊んだんだね！"),
+            message(3, Sender.USER, "うん")
+        )
+
+        // When
+        GeminiPippiAi(client).reply("プロンプト", history)
+
+        // Then
+        assertEquals(listOf("こうえん いった", "公園で遊んだんだね！", "うん"), client.contents.flatMap { it.texts() })
+    }
+
+    @Test
     @DisplayName("履歴がAIの発言から始まるとき、返事を求めれば先頭にあいさつの指示が補われる")
     fun prependsGreetingInstructionWhenHistoryStartsWithAi() = runTest {
         // Given

@@ -13,4 +13,5 @@ internal data class ChatMessage(
     val text: String,
     val sentAt: Instant,
     val failed: Boolean = false,
+    val speechText: String? = null,
 )

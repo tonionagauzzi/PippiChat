@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "00a617c47ecea443df33c9fb0699c0d6",
+    "identityHash": "62a0405b09c80f68993e20fd6456fef0",
     "entities": [
       {
         "tableName": "chat_messages",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sender` TEXT NOT NULL, `text` TEXT NOT NULL, `sentAtEpochMilli` INTEGER NOT NULL, `failed` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sender` TEXT NOT NULL, `text` TEXT NOT NULL, `sentAtEpochMilli` INTEGER NOT NULL, `failed` INTEGER NOT NULL, `speechText` TEXT)",
         "fields": [
           {
             "fieldPath": "id",
@@ -37,6 +37,11 @@
             "columnName": "failed",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "speechText",
+            "columnName": "speechText",
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -49,7 +54,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '00a617c47ecea443df33c9fb0699c0d6')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '62a0405b09c80f68993e20fd6456fef0')"
     ]
   }
 }
