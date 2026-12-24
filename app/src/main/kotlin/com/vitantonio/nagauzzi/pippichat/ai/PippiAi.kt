@@ -12,7 +12,12 @@ internal sealed interface AiResult {
         val text: String,
     ) : AiResult
 
-    data object Blocked : AiResult
-
-    data object Failure : AiResult
+    data class Failure(
+        val reason: Reason,
+    ) : AiResult {
+        enum class Reason {
+            BLOCKED,
+            OTHER,
+        }
+    }
 }

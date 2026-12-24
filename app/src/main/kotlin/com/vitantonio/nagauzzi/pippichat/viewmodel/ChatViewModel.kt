@@ -3,6 +3,7 @@ package com.vitantonio.nagauzzi.pippichat.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vitantonio.nagauzzi.pippichat.ai.AiResult
+import com.vitantonio.nagauzzi.pippichat.ai.AiResult.Failure.Reason
 import com.vitantonio.nagauzzi.pippichat.ai.PippiAi
 import com.vitantonio.nagauzzi.pippichat.model.ChatMessage
 import com.vitantonio.nagauzzi.pippichat.model.Sender
@@ -112,7 +113,7 @@ internal class ChatViewModel(
             }
             when (result) {
                 is AiResult.Success -> addPippiMessage(result.text)
-                AiResult.Blocked, AiResult.Failure -> local.update { it.copy(greetingFailed = true, showsNotice = true) }
+                is AiResult.Failure -> local.update { it.copy(greetingFailed = true, showsNotice = true) }
             }
         }
     }
@@ -132,13 +133,15 @@ internal class ChatViewModel(
         }
         when (result) {
             is AiResult.Success -> addPippiMessage(result.text)
-            AiResult.Failure -> {
-                repository.markFailed(message.id)
-                local.update { it.copy(showsNotice = true) }
-            }
-            AiResult.Blocked -> {
-                repository.delete(message.id)
-                local.update { it.copy(input = message.text, showsNotice = true) }
+            is AiResult.Failure -> when (result.reason) {
+                Reason.BLOCKED -> {
+                    repository.delete(message.id)
+                    local.update { it.copy(input = message.text, showsNotice = true) }
+                }
+                Reason.OTHER -> {
+                    repository.markFailed(message.id)
+                    local.update { it.copy(showsNotice = true) }
+                }
             }
         }
     }

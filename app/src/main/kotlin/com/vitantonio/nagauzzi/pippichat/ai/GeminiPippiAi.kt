@@ -6,6 +6,7 @@ import com.google.firebase.ai.type.GenerateContentResponse
 import com.google.firebase.ai.type.PromptBlockedException
 import com.google.firebase.ai.type.ResponseStoppedException
 import com.google.firebase.ai.type.content
+import com.vitantonio.nagauzzi.pippichat.ai.AiResult.Failure.Reason
 import com.vitantonio.nagauzzi.pippichat.model.ChatMessage
 import com.vitantonio.nagauzzi.pippichat.model.Sender
 import kotlin.coroutines.cancellation.CancellationException
@@ -19,15 +20,15 @@ internal class GeminiPippiAi(
         } catch (e: CancellationException) {
             throw e
         } catch (_: PromptBlockedException) {
-            return AiResult.Blocked
+            return AiResult.Failure(Reason.BLOCKED)
         } catch (e: ResponseStoppedException) {
-            return if (e.response.isStoppedBySafety()) AiResult.Blocked else AiResult.Failure
+            return if (e.response.isStoppedBySafety()) AiResult.Failure(Reason.BLOCKED) else AiResult.Failure(Reason.OTHER)
         } catch (_: Exception) {
-            return AiResult.Failure
+            return AiResult.Failure(Reason.OTHER)
         }
-        if (response.isStoppedBySafety()) return AiResult.Blocked
+        if (response.isStoppedBySafety()) return AiResult.Failure(Reason.BLOCKED)
         val text = response.text?.trim()
-        return if (text.isNullOrEmpty()) AiResult.Failure else AiResult.Success(text)
+        return if (text.isNullOrEmpty()) AiResult.Failure(Reason.OTHER) else AiResult.Success(text)
     }
 
     private fun GenerateContentResponse.isStoppedBySafety(): Boolean =

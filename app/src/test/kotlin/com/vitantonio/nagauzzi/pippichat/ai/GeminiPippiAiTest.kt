@@ -10,6 +10,7 @@ import com.google.firebase.ai.type.PublicPreviewAPI
 import com.google.firebase.ai.type.ResponseStoppedException
 import com.google.firebase.ai.type.TextPart
 import com.google.firebase.ai.type.content
+import com.vitantonio.nagauzzi.pippichat.ai.AiResult.Failure.Reason
 import com.vitantonio.nagauzzi.pippichat.model.ChatMessage
 import com.vitantonio.nagauzzi.pippichat.model.Sender
 import kotlinx.coroutines.CancellationException
@@ -125,39 +126,39 @@ class GeminiPippiAiTest {
 
     @Test
     fun returnsFailureWhenReplyIsBlank() = runTest {
-        assertEquals(AiResult.Failure, replyWith { response(" ") })
+        assertEquals(AiResult.Failure(Reason.OTHER), replyWith { response(" ") })
     }
 
     @Test
     fun returnsFailureWhenReplyHasNoText() = runTest {
-        assertEquals(AiResult.Failure, replyWith { response(null) })
+        assertEquals(AiResult.Failure(Reason.OTHER), replyWith { response(null) })
     }
 
     @Test
     fun returnsBlockedWhenResponseFinishedBySafety() = runTest {
-        assertEquals(AiResult.Blocked, replyWith { response("", FinishReason.SAFETY) })
+        assertEquals(AiResult.Failure(Reason.BLOCKED), replyWith { response("", FinishReason.SAFETY) })
     }
 
     @Test
     fun returnsBlockedWhenPromptIsBlocked() = runTest {
-        assertEquals(AiResult.Blocked, replyWith { throw promptBlocked() })
+        assertEquals(AiResult.Failure(Reason.BLOCKED), replyWith { throw promptBlocked() })
     }
 
     @Test
     fun returnsBlockedWhenResponseIsStoppedBySafety() = runTest {
         val stopped = responseStopped(response("", FinishReason.SAFETY))
-        assertEquals(AiResult.Blocked, replyWith { throw stopped })
+        assertEquals(AiResult.Failure(Reason.BLOCKED), replyWith { throw stopped })
     }
 
     @Test
     fun returnsFailureWhenResponseIsStoppedForOtherReason() = runTest {
         val stopped = responseStopped(response("やっ", FinishReason.MAX_TOKENS))
-        assertEquals(AiResult.Failure, replyWith { throw stopped })
+        assertEquals(AiResult.Failure(Reason.OTHER), replyWith { throw stopped })
     }
 
     @Test
     fun returnsFailureWhenRequestFails() = runTest {
-        assertEquals(AiResult.Failure, replyWith { throw IOException("offline") })
+        assertEquals(AiResult.Failure(Reason.OTHER), replyWith { throw IOException("offline") })
     }
 
     @Test

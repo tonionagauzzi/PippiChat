@@ -1,6 +1,7 @@
 package com.vitantonio.nagauzzi.pippichat.viewmodel
 
 import com.vitantonio.nagauzzi.pippichat.ai.AiResult
+import com.vitantonio.nagauzzi.pippichat.ai.AiResult.Failure.Reason
 import com.vitantonio.nagauzzi.pippichat.ai.DEFAULT_SYSTEM_PROMPT
 import com.vitantonio.nagauzzi.pippichat.model.Sender
 import com.vitantonio.nagauzzi.pippichat.testing.InMemoryChatRepository
@@ -45,7 +46,7 @@ class ChatViewModelTest {
     private fun TestScope.createViewModelAfterFailedGreeting(): ChatViewModel {
         val viewModel = createViewModel()
         runCurrent()
-        respond(AiResult.Failure)
+        respond(AiResult.Failure(Reason.OTHER))
         return viewModel
     }
 
@@ -154,7 +155,7 @@ class ChatViewModelTest {
         val viewModel = createViewModelAfterGreeting()
         sendText(viewModel, "こんにちは")
 
-        respond(AiResult.Failure)
+        respond(AiResult.Failure(Reason.OTHER))
 
         val state = viewModel.uiState.value
         assertTrue(viewModel.bubbles().last().failed)
@@ -166,7 +167,7 @@ class ChatViewModelTest {
     fun successfulResendClearsMarkAndNotice() = runTest {
         val viewModel = createViewModelAfterGreeting()
         sendText(viewModel, "こんにちは")
-        respond(AiResult.Failure)
+        respond(AiResult.Failure(Reason.OTHER))
         val failedId = viewModel.bubbles().last().id
 
         viewModel.resend(failedId)
@@ -192,7 +193,7 @@ class ChatViewModelTest {
     fun resendMovesMessageToTheEndWithCurrentTime() = runTest {
         val viewModel = createViewModelAfterGreeting()
         sendText(viewModel, "いち")
-        respond(AiResult.Failure)
+        respond(AiResult.Failure(Reason.OTHER))
         val failedId = viewModel.bubbles().last().id
         sendText(viewModel, "に")
         respond(AiResult.Success("にだね"))
@@ -228,7 +229,7 @@ class ChatViewModelTest {
         val viewModel = createViewModelAfterGreeting()
         sendText(viewModel, "わるいことば")
 
-        respond(AiResult.Blocked)
+        respond(AiResult.Failure(Reason.BLOCKED))
 
         val state = viewModel.uiState.value
         assertEquals(listOf("やっほー"), viewModel.bubbles().map { it.text })
@@ -290,7 +291,7 @@ class ChatViewModelTest {
         val viewModel = createViewModel()
         runCurrent()
 
-        respond(AiResult.Blocked)
+        respond(AiResult.Failure(Reason.BLOCKED))
 
         assertTrue(viewModel.uiState.value.showsNotice)
         assertTrue(viewModel.uiState.value.showsGreetingRetry)
@@ -443,7 +444,7 @@ class ChatViewModelTest {
         val viewModel = createViewModelAfterFailedGreeting()
         sendText(viewModel, "わるいことば")
 
-        respond(AiResult.Blocked)
+        respond(AiResult.Failure(Reason.BLOCKED))
 
         assertTrue(repository.messages.first().isEmpty())
         assertEquals(2, ai.calls.size)
