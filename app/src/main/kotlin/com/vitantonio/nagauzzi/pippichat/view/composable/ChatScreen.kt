@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -115,9 +117,14 @@ private fun ChatContent(
 
 @Composable
 private fun MessageList(items: List<ChatListItem>, isWaitingReply: Boolean, onResend: (Long) -> Unit) {
-    // 下から積むと、新しい吹き出しやキーボードの表示で末尾が隠れない
+    val listState = rememberLazyListState()
+    // キーつきの一覧は見えていた項目の位置を保つので、そのままだと新しい吹き出しが入力欄の裏に隠れる
+    LaunchedEffect(items.lastOrNull()?.key, isWaitingReply) {
+        listState.requestScrollToItem(0)
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
+        state = listState,
         reverseLayout = true,
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
