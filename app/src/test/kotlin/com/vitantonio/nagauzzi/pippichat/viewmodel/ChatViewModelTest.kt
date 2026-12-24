@@ -22,14 +22,11 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.extension.RegisterExtension
+import org.junit.jupiter.api.extension.ExtendWith
 import java.time.Instant
 
+@ExtendWith(MainDispatcherExtension::class)
 class ChatViewModelTest {
-    @JvmField
-    @RegisterExtension
-    val mainDispatcherExtension = MainDispatcherExtension()
-
     private val fakes = Fakes()
 
     @Test

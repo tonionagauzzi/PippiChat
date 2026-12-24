@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
 package com.vitantonio.nagauzzi.pippichat.viewmodel
 
 import com.vitantonio.nagauzzi.pippichat.repository.DEFAULT_SYSTEM_PROMPT
@@ -8,6 +10,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -15,14 +18,10 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.extension.RegisterExtension
+import org.junit.jupiter.api.extension.ExtendWith
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@ExtendWith(MainDispatcherExtension::class)
 class SettingsViewModelTest {
-    @JvmField
-    @RegisterExtension
-    val mainDispatcherExtension = MainDispatcherExtension()
-
     private val repository = InMemorySystemPromptRepository()
 
     @Test
@@ -32,8 +31,7 @@ class SettingsViewModelTest {
         repository.save("ほぞんずみ")
 
         // When
-        val viewModel = SettingsViewModel(repository)
-        runCurrent()
+        val viewModel = createViewModel(repository)
 
         // Then
         val state = viewModel.uiState.value
@@ -47,8 +45,7 @@ class SettingsViewModelTest {
     @DisplayName("保存済みのプロンプトがないとき、設定を開けば既定のプロンプトが下書きになる")
     fun showsDefaultPromptAsDraftWhenNothingIsSaved() = runTest {
         // When
-        val viewModel = SettingsViewModel(repository)
-        runCurrent()
+        val viewModel = createViewModel(repository)
 
         // Then
         assertEquals(DEFAULT_SYSTEM_PROMPT, viewModel.uiState.value.draft)
@@ -58,8 +55,7 @@ class SettingsViewModelTest {
     @DisplayName("設定を開いているとき、下書きを書き換えても保存するまでプロンプトは変わらない")
     fun keepsPromptUnchangedUntilDraftIsSaved() = runTest {
         // Given
-        val viewModel = SettingsViewModel(repository)
-        runCurrent()
+        val viewModel = createViewModel(repository)
 
         // When
         viewModel.onDraftChange("かきかえた")
@@ -75,8 +71,7 @@ class SettingsViewModelTest {
     @DisplayName("下書きを書き換えたとき、保存すればプロンプトが変わり保存済みの表示が出る")
     fun savesDraftAndShowsSavedMessage() = runTest {
         // Given
-        val viewModel = SettingsViewModel(repository)
-        runCurrent()
+        val viewModel = createViewModel(repository)
         viewModel.onDraftChange("かきかえた")
 
         // When
@@ -95,8 +90,7 @@ class SettingsViewModelTest {
     @DisplayName("保存済みの表示が出ているとき、下書きを書き換えれば表示が消えて再び保存できる")
     fun hidesSavedMessageWhenDraftIsEditedAgain() = runTest {
         // Given
-        val viewModel = SettingsViewModel(repository)
-        runCurrent()
+        val viewModel = createViewModel(repository)
         viewModel.onDraftChange("かきかえた")
         viewModel.save()
         runCurrent()
@@ -113,8 +107,7 @@ class SettingsViewModelTest {
     @DisplayName("下書きを書き換えたとき、元の文に戻せば保存できなくなる")
     fun disablesSaveWhenDraftReturnsToOriginal() = runTest {
         // Given
-        val viewModel = SettingsViewModel(repository)
-        runCurrent()
+        val viewModel = createViewModel(repository)
         viewModel.onDraftChange("かきかえた")
 
         // When
@@ -128,8 +121,7 @@ class SettingsViewModelTest {
     @DisplayName("下書きが空白だけのとき、保存してもプロンプトは変わらない")
     fun doesNotSaveBlankDraft() = runTest {
         // Given
-        val viewModel = SettingsViewModel(repository)
-        runCurrent()
+        val viewModel = createViewModel(repository)
         viewModel.onDraftChange("  \n")
 
         // When
@@ -146,8 +138,7 @@ class SettingsViewModelTest {
     fun savesOnlyOnceWhileSaving() = runTest {
         // Given
         val slow = SlowSystemPromptRepository()
-        val viewModel = SettingsViewModel(slow)
-        runCurrent()
+        val viewModel = createViewModel(slow)
         viewModel.onDraftChange("かきかえた")
 
         // When
@@ -207,4 +198,10 @@ private class SlowSystemPromptRepository : SystemPromptRepository {
     fun finishSaving() {
         gate.complete(Unit)
     }
+}
+
+private fun TestScope.createViewModel(repository: SystemPromptRepository): SettingsViewModel {
+    val viewModel = SettingsViewModel(repository)
+    runCurrent()
+    return viewModel
 }
