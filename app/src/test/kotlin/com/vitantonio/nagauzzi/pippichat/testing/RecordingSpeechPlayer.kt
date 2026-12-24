@@ -14,4 +14,8 @@ internal class RecordingSpeechPlayer : SpeechPlayer {
     override fun stop() {
         stopCount++
     }
+
+    override fun onForeground() = Unit
+
+    override fun onBackground() = Unit
 }

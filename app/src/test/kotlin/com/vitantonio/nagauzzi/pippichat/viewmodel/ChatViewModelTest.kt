@@ -656,44 +656,6 @@ class ChatViewModelTest {
         // Then
         assertEquals(1, fakes.speechPlayer.stopCount)
     }
-
-    @Test
-    @DisplayName("返事を読み上げているとき、アプリが裏に回れば読み上げが止まる")
-    fun stopsSpeakingWhenAppGoesToBackground() = runTest {
-        // Given
-        val viewModel = createViewModelAfterGreeting(fakes)
-
-        // When
-        viewModel.onBackground()
-
-        // Then
-        assertEquals(1, fakes.speechPlayer.stopCount)
-    }
-
-    @Test
-    @DisplayName("アプリが裏に回っているとき、返事が届いても読み上げず、表に戻ったあとの返事は読み上げる")
-    fun speaksOnlyRepliesThatArriveInForeground() = runTest {
-        // Given
-        val viewModel = createViewModelAfterGreeting(fakes)
-        fakes.speechPlayer.spokenTexts.clear()
-        sendText(viewModel, "いち")
-        viewModel.onBackground()
-
-        // When
-        respond(fakes.ai, AiResult.Success(displayText = "いちだね", speechText = "一だね"))
-
-        // Then
-        assertEquals("いちだね", viewModel.bubbles().last().text)
-        assertEquals(emptyList<String>(), fakes.speechPlayer.spokenTexts)
-
-        // When
-        viewModel.onForeground()
-        sendText(viewModel, "に")
-        respond(fakes.ai, AiResult.Success(displayText = "にだね", speechText = "二だね"))
-
-        // Then
-        assertEquals(listOf("二だね"), fakes.speechPlayer.spokenTexts)
-    }
 }
 
 private class Fakes {

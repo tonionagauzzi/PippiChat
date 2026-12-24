@@ -45,7 +45,6 @@ internal class ChatViewModel(
     private val local = MutableStateFlow(LocalState())
     private var requestJob: Job? = null
     private var newChatJob: Job? = null
-    private var isInForeground = true
 
     private val items = repository.messages.map { buildChatListItems(it, clock.zone) }
 
@@ -116,15 +115,6 @@ internal class ChatViewModel(
         }
     }
 
-    fun onForeground() {
-        isInForeground = true
-    }
-
-    fun onBackground() {
-        isInForeground = false
-        speechPlayer.stop()
-    }
-
     private fun requestGreeting() {
         launchRequest {
             val result = try {
@@ -169,8 +159,7 @@ internal class ChatViewModel(
 
     private suspend fun addAiAssistantMessage(reply: AiResult.Success) {
         repository.add(Sender.AI_ASSISTANT, reply.displayText, clock.instant(), reply.speechText)
-        // 返事を待つ間に裏に回っていたら、ほかのアプリを使っている最中に突然声が出てしまう
-        if (isInForeground) speechPlayer.speak(reply.speechText)
+        speechPlayer.speak(reply.speechText)
     }
 
     private fun launchRequest(block: suspend () -> Unit) {

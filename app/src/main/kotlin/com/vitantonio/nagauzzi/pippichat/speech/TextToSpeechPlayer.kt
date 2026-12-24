@@ -8,6 +8,7 @@ internal class TextToSpeechPlayer(
     context: Context,
 ) : SpeechPlayer {
     private var isInitialized = false
+    private var isInForeground = true
 
     // 初期化が済む前の speak は音が出ないまま失敗するので、最初の 1 通を読み飛ばさないよう取っておく
     private var pendingText: String? = null
@@ -15,6 +16,8 @@ internal class TextToSpeechPlayer(
     private val textToSpeech = TextToSpeech(context, ::onInit)
 
     override fun speak(text: String) {
+        // 返事を待つ間に裏に回っていたら、ほかのアプリを使っている最中に突然声が出てしまう
+        if (!isInForeground) return
         if (!isInitialized) {
             pendingText = text
             return
@@ -28,6 +31,15 @@ internal class TextToSpeechPlayer(
     override fun stop() {
         pendingText = null
         textToSpeech.stop()
+    }
+
+    override fun onForeground() {
+        isInForeground = true
+    }
+
+    override fun onBackground() {
+        isInForeground = false
+        stop()
     }
 
     // 失敗のときは TextToSpeech のコンストラクターの中から呼ばれることがあり、textToSpeech にはまだ触れない
