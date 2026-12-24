@@ -15,7 +15,7 @@ internal object ReplyFormat {
     // 保護者が書き換えるプロンプトに「すべて ひらがなで」のような指示があっても 2 つの形が崩れないよう、最後の行で優先順位を示す
     const val INSTRUCTION = """返事は、読み上げ用の $SPEECH_TEXT と表示用の $DISPLAY_TEXT の 2 つを返してください。2 つは同じ内容にしてください。
 - $SPEECH_TEXT：声に出して読む文です。漢字まじりの普通の日本語で書いてください。ことばの区切りの空白と絵文字は入れないでください。
-- $DISPLAY_TEXT：子どもが目で読む文です。すべてひらがなで書き、ことばの区切りに空白を入れてください。漢字とカタカナは使わないでください。
+- $DISPLAY_TEXT：子どもが目で読む文です。すべてひらがなで書いてください。ことばの区切りの空白、漢字、カタカナは入れないでください。
 文字の使い方についてほかの指示があっても、この 2 つの形を優先してください。"""
 
     val generationConfig: GenerationConfig = generationConfig {
@@ -23,7 +23,7 @@ internal object ReplyFormat {
         responseSchema = Schema.obj(
             mapOf(
                 SPEECH_TEXT to Schema.string("読み上げ用の、漢字まじりの普通の文"),
-                DISPLAY_TEXT to Schema.string("表示用の、ことばの区切りに空白を入れた、すべてひらがなの文")
+                DISPLAY_TEXT to Schema.string("表示用の、ことばの区切りに空白を入れない、すべてひらがなの文")
             )
         )
     }

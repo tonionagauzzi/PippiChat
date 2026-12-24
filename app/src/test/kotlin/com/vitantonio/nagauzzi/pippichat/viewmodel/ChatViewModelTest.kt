@@ -563,7 +563,7 @@ class ChatViewModelTest {
         createViewModel(fakes)
 
         // When
-        respond(fakes.ai, AiResult.Success(displayText = "きょうは なにを したの？", speechText = "今日は何をしたの？"))
+        respond(fakes.ai, AiResult.Success(displayText = "きょうはなにをしたの？", speechText = "今日は何をしたの？"))
 
         // Then
         assertEquals(listOf("今日は何をしたの？"), fakes.speechPlayer.spokenTexts)

@@ -73,7 +73,7 @@ class GeminiPippiAiTest {
         val client = RecordingGeminiClient { response(replyJson("うん", "うん")) }
         val history = listOf(
             message(1, Sender.USER, "こうえん いった"),
-            message(2, Sender.AI_ASSISTANT, "こうえんで あそんだんだね！").copy(speechText = "公園で遊んだんだね！"),
+            message(2, Sender.AI_ASSISTANT, "こうえんであそんだんだね！").copy(speechText = "公園で遊んだんだね！"),
             message(3, Sender.USER, "うん")
         )
 
@@ -126,10 +126,10 @@ class GeminiPippiAiTest {
     @DisplayName("2つの形の返事が届くとき、返事を求めれば読み上げ用と表示用の文で成功になる")
     fun succeedsWithSpeechTextAndDisplayText() = runTest {
         // When
-        val result = replyWith { response(replyJson("公園で遊んだんだね！", "こうえんで あそんだんだね！")) }
+        val result = replyWith { response(replyJson("公園で遊んだんだね！", "こうえんであそんだんだね！")) }
 
         // Then
-        assertEquals(AiResult.Success(displayText = "こうえんで あそんだんだね！", speechText = "公園で遊んだんだね！"), result)
+        assertEquals(AiResult.Success(displayText = "こうえんであそんだんだね！", speechText = "公園で遊んだんだね！"), result)
     }
 
     @Test

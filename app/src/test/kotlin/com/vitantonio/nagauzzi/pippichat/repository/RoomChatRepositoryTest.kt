@@ -102,7 +102,7 @@ class RoomChatRepositoryTest {
         // Given
         val firstDatabase = databases.openFile()
         val before = RoomChatRepository(firstDatabase.chatMessageDao())
-        val greeting = before.add(Sender.AI_ASSISTANT, "きょうは なにを したの？", TIME, speechText = "今日は何をしたの？")
+        val greeting = before.add(Sender.AI_ASSISTANT, "きょうはなにをしたの？", TIME, speechText = "今日は何をしたの？")
         val failed = before.add(Sender.USER, "こんにちは", TIME.plusSeconds(1))
         before.markFailed(failed.id)
         databases.close(firstDatabase)
