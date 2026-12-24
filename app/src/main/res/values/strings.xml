@@ -3,6 +3,11 @@
     <string name="app_name">ぴっぴ</string>
     <string name="pippi_name">ぴっぴ</string>
     <string name="settings">せってい</string>
+    <string name="new_chat">さいしょから はじめる</string>
+    <string name="new_chat_confirm_title">さいしょから はじめる？</string>
+    <string name="new_chat_confirm_message">いままでの おはなしは きえるよ</string>
+    <string name="new_chat_confirm">はじめる</string>
+    <string name="new_chat_cancel">やめる</string>
     <string name="send">おくる</string>
     <string name="stop">とめる</string>
     <string name="resend">もういちど おくる</string>

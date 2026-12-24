@@ -14,6 +14,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -42,6 +45,7 @@ internal fun ChatScreen(viewModel: ChatViewModel, onSettingsClick: () -> Unit) {
         onCancel = viewModel::cancel,
         onResend = viewModel::resend,
         onRetryGreeting = viewModel::retryGreeting,
+        onResetHistory = viewModel::resetHistory,
         onSettingsClick = onSettingsClick
     )
 }
@@ -54,10 +58,12 @@ private fun ChatContent(
     onCancel: () -> Unit,
     onResend: (Long) -> Unit,
     onRetryGreeting: () -> Unit,
+    onResetHistory: () -> Unit,
     onSettingsClick: () -> Unit,
 ) {
+    var confirmsNewChat by rememberSaveable { mutableStateOf(false) }
     Scaffold(
-        topBar = { ChatTopBar(onSettingsClick = onSettingsClick) },
+        topBar = { ChatTopBar(onNewChatClick = { confirmsNewChat = true }, onSettingsClick = onSettingsClick) },
         bottomBar = {
             ChatInputBar(
                 input = state.input,
@@ -97,6 +103,15 @@ private fun ChatContent(
                 }
             }
         }
+    }
+    if (confirmsNewChat) {
+        NewChatConfirmDialog(
+            onConfirm = {
+                confirmsNewChat = false
+                onResetHistory()
+            },
+            onDismiss = { confirmsNewChat = false }
+        )
     }
 }
 
@@ -140,7 +155,7 @@ private val previewItems = listOf(
 @Composable
 private fun ChatContentPreview(state: ChatUiState) {
     PippiChatTheme {
-        ChatContent(state, {}, {}, {}, {}, {}, {})
+        ChatContent(state, {}, {}, {}, {}, {}, {}, {})
     }
 }
 

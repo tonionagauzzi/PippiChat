@@ -16,10 +16,13 @@ import com.vitantonio.nagauzzi.pippichat.view.theme.ChatBackground
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ChatTopBar(onSettingsClick: () -> Unit) {
+internal fun ChatTopBar(onNewChatClick: () -> Unit, onSettingsClick: () -> Unit) {
     TopAppBar(
         title = { Text(stringResource(R.string.pippi_name), fontWeight = FontWeight.Bold) },
         actions = {
+            IconButton(onClick = onNewChatClick) {
+                Icon(painterResource(R.drawable.ic_new_chat), contentDescription = stringResource(R.string.new_chat))
+            }
             IconButton(onClick = onSettingsClick) {
                 Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.settings))
             }
