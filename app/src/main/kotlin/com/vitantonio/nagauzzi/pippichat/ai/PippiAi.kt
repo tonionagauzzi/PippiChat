@@ -2,7 +2,7 @@ package com.vitantonio.nagauzzi.pippichat.ai
 
 import com.vitantonio.nagauzzi.pippichat.model.ChatMessage
 
-internal interface PippiAi {
+internal fun interface PippiAi {
     // 履歴が空のときは、ぴっぴから話しかける最初の 1 通を返す
     suspend fun reply(systemPrompt: String, history: List<ChatMessage>): AiResult
 }
