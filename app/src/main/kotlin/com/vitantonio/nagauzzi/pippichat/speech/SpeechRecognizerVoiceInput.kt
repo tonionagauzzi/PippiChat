@@ -26,7 +26,7 @@ internal class SpeechRecognizerVoiceInput(
     // ここで分かるのは認識サービスの有無だけなので、日本語に対応していないと後から分かれば false にする
     private var canUseOnDevice = SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
 
-    override val isAvailable = canUseOnDevice || isDefaultAvailable
+    override val isAvailable get() = canUseOnDevice || isDefaultAvailable
 
     // SpeechRecognizer はメインスレッドでしか使えないので、メインスレッドで集める
     override fun listen(): Flow<String> = callbackFlow {

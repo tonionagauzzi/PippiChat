@@ -105,6 +105,22 @@ class SpeechRecognizerVoiceInputTest {
     }
 
     @Test
+    fun `端末内の認識だけが使えるとき、日本語に対応していないと分かれば、聞き取りを終えて使えない扱いになる`() {
+        // Given
+        val voiceInput = createVoiceInput()
+        val listening = startListening(voiceInput)
+        assertTrue(voiceInput.isAvailable)
+
+        // When
+        lastRecognizer().triggerOnError(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED)
+
+        // Then
+        assertTrue(listening.job.isCompleted)
+        assertTrue(lastRecognizer().isDestroyed)
+        assertFalse(voiceInput.isAvailable)
+    }
+
+    @Test
     fun `端末内に日本語のデータがないとき、ダウンロードを頼んで通常の認識器で続け、次はまた端末内の認識器を使う`() {
         // Given
         installRecognitionService()

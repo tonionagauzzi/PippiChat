@@ -888,6 +888,24 @@ class ChatViewModelTest {
         assertEquals(InputButton.SEND, state.inputButton)
         assertFalse(state.canSend)
     }
+
+    @Test
+    @DisplayName("聞き取り中のとき、音声認識が使えないと分かって終われば、マイクではなく送信ボタンが出る")
+    fun showsSendButtonWhenVoiceInputBecomesUnavailable() = runTest {
+        // Given
+        val viewModel = createViewModelAfterGreeting(fakes)
+        startListening(viewModel)
+
+        // When
+        fakes.voiceInput.isAvailable = false
+        fakes.voiceInput.finish()
+        runCurrent()
+
+        // Then
+        val state = viewModel.uiState.value
+        assertFalse(state.isListening)
+        assertEquals(InputButton.SEND, state.inputButton)
+    }
 }
 
 private class Fakes {

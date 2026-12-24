@@ -49,7 +49,6 @@ internal class ChatViewModel(
     private var requestJob: Job? = null
     private var newChatJob: Job? = null
     private var listeningJob: Job? = null
-    private val isVoiceInputAvailable = voiceInput.isAvailable
 
     private val items = repository.messages.map { buildChatListItems(it, clock.zone) }
 
@@ -58,7 +57,7 @@ internal class ChatViewModel(
             items = items,
             input = local.input,
             isWaitingReply = local.isWaitingReply,
-            isVoiceInputAvailable = isVoiceInputAvailable,
+            isVoiceInputAvailable = voiceInput.isAvailable,
             isListening = local.isListening,
             showsNotice = local.showsNotice,
             showsGreetingRetry = local.greetingFailed && items.isEmpty()
