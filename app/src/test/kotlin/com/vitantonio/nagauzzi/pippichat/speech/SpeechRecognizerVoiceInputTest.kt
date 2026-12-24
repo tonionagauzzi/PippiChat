@@ -14,6 +14,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -23,13 +24,15 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowSpeechRecognizer
+import org.robolectric.util.ReflectionHelpers
 import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
 class SpeechRecognizerVoiceInputTest {
     @Test
-    fun `音声認識のサービスがないとき、使えるかを確かめれば使えないと分かる`() {
+    fun `端末内の認識も通常の認識も使えないとき、使えるかを確かめれば使えないと分かる`() {
         // Given
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(false)
         val voiceInput = createVoiceInput()
 
         // When
@@ -40,16 +43,99 @@ class SpeechRecognizerVoiceInputTest {
     }
 
     @Test
-    fun `音声認識のサービスがあるとき、使えるかを確かめれば使えると分かる`() {
+    fun `端末内の認識だけが使えるとき、聞き取りを始めれば端末内の認識器を使う`() {
+        // Given
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        val voiceInput = createVoiceInput()
+        assertTrue(voiceInput.isAvailable)
+
+        // When
+        startListening(voiceInput)
+
+        // Then
+        assertTrue(usesOnDeviceRecognizer())
+    }
+
+    @Test
+    fun `端末内の認識も通常の認識も使えるとき、聞き取りを始めれば端末内の認識器を使う`() {
+        // Given
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        installRecognitionService()
+
+        // When
+        startListening()
+
+        // Then
+        assertTrue(usesOnDeviceRecognizer())
+    }
+
+    @Test
+    fun `通常の認識だけが使えるとき、聞き取りを始めれば通常の認識器を使う`() {
+        // Given
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(false)
+        installRecognitionService()
+        val voiceInput = createVoiceInput()
+        assertTrue(voiceInput.isAvailable)
+
+        // When
+        startListening(voiceInput)
+
+        // Then
+        assertFalse(usesOnDeviceRecognizer())
+    }
+
+    @Test
+    fun `端末内の認識が日本語に対応していないとき、通常の認識器で聞き取りが続き、次からは初めから通常の認識器を使う`() {
         // Given
         installRecognitionService()
         val voiceInput = createVoiceInput()
+        val listening = startListening(voiceInput)
+        val onDeviceRecognizer = lastRecognizer()
 
         // When
-        val isAvailable = voiceInput.isAvailable
+        onDeviceRecognizer.triggerOnError(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED)
 
         // Then
-        assertTrue(isAvailable)
+        assertTrue(onDeviceRecognizer.isDestroyed)
+        assertFalse(usesOnDeviceRecognizer())
+        assertTrue(listening.job.isActive)
+        listening.job.cancel()
+        startListening(voiceInput)
+        assertFalse(usesOnDeviceRecognizer())
+    }
+
+    @Test
+    fun `端末内に日本語のデータがないとき、ダウンロードを頼んで通常の認識器で続け、次はまた端末内の認識器を使う`() {
+        // Given
+        installRecognitionService()
+        val voiceInput = createVoiceInput()
+        val listening = startListening(voiceInput)
+        val onDeviceRecognizer = lastRecognizer()
+
+        // When
+        onDeviceRecognizer.triggerOnError(SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)
+
+        // Then
+        val downloadIntent = onDeviceRecognizer.latestModelDownloadIntent
+        assertEquals("ja-JP", downloadIntent?.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE))
+        assertFalse(usesOnDeviceRecognizer())
+        assertTrue(listening.job.isActive)
+        listening.job.cancel()
+        startListening(voiceInput)
+        assertTrue(usesOnDeviceRecognizer())
+    }
+
+    @Test
+    fun `通常の認識が使えないとき、端末内に日本語のデータがなければ、ダウンロードを頼んで聞き取りを終える`() {
+        // Given
+        val listening = startListening()
+
+        // When
+        lastRecognizer().triggerOnError(SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)
+
+        // Then
+        assertNotNull(lastRecognizer().latestModelDownloadIntent)
+        assertTrue(listening.job.isCompleted)
     }
 
     @Test
@@ -265,6 +351,10 @@ private fun startListening(voiceInput: VoiceInput = createVoiceInput()): Listeni
 private fun waitFor(duration: Duration) = shadowOf(Looper.getMainLooper()).idleFor(duration)
 
 private fun lastRecognizer(): ShadowSpeechRecognizer = shadowOf(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
+
+// 端末内の認識器かどうかを調べる公開の方法がない
+private fun usesOnDeviceRecognizer(): Boolean =
+    ReflectionHelpers.getField(ShadowSpeechRecognizer.getLatestSpeechRecognizer(), "mOnDevice")
 
 private fun lastIntent(): Intent = lastRecognizer().lastRecognizerIntent
 

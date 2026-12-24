@@ -22,7 +22,12 @@ import kotlin.time.Duration.Companion.minutes
 internal class SpeechRecognizerVoiceInput(
     private val context: Context,
 ) : VoiceInput {
-    override val isAvailable = SpeechRecognizer.isRecognitionAvailable(context)
+    private val isDefaultAvailable = SpeechRecognizer.isRecognitionAvailable(context)
+
+    // ここで分かるのは認識サービスの有無だけなので、日本語に対応していないと後から分かれば false にする
+    private var canUseOnDevice = SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+
+    override val isAvailable = canUseOnDevice || isDefaultAvailable
 
     // SpeechRecognizer はメインスレッドでしか使えないので、メインスレッドで集める
     override fun listen(): Flow<String> = callbackFlow {
@@ -34,6 +39,7 @@ internal class SpeechRecognizerVoiceInput(
     private inner class ListeningSession(
         private val output: ProducerScope<String>,
     ) : RecognitionListener {
+        private var isOnDevice = canUseOnDevice
         private var recognizer = createRecognizer()
         private var retryJob: Job? = null
         private var failureCount = 0
@@ -76,10 +82,15 @@ internal class SpeechRecognizerVoiceInput(
             finishText()
             when (error) {
                 SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> startAgain()
-                SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS,
-                SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
-                SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE,
-                -> output.close()
+                SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> output.close()
+                SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> {
+                    if (isOnDevice) canUseOnDevice = false
+                    switchToDefault()
+                }
+                SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> {
+                    if (isOnDevice) recognizer.triggerModelDownload(createRecognizerIntent())
+                    switchToDefault()
+                }
                 else -> retryLater()
             }
         }
@@ -133,8 +144,26 @@ internal class SpeechRecognizerVoiceInput(
             }
         }
 
-        private fun createRecognizer(): SpeechRecognizer =
-            SpeechRecognizer.createSpeechRecognizer(context).also { it.setRecognitionListener(this) }
+        private fun switchToDefault() {
+            if (!isOnDevice || !isDefaultAvailable) {
+                output.close()
+                return
+            }
+            isOnDevice = false
+            recognizer.destroy()
+            recognizer = createRecognizer()
+            start()
+        }
+
+        private fun createRecognizer(): SpeechRecognizer {
+            val recognizer = if (isOnDevice) {
+                SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+            } else {
+                SpeechRecognizer.createSpeechRecognizer(context)
+            }
+            recognizer.setRecognitionListener(this)
+            return recognizer
+        }
     }
 
     private companion object {
