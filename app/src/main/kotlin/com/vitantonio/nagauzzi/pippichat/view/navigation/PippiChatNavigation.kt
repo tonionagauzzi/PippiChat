@@ -32,10 +32,6 @@ import com.vitantonio.nagauzzi.pippichat.viewmodel.SettingsViewModel
 internal fun PippiChatNavigation(container: AppContainer) {
     // 画面が作り直されたときに設定画面が認証なしで復元されないよう、戻るスタックは保存しない
     val backStack = remember { mutableStateListOf<PippiChatRoute>(PippiChatRoute.Chat) }
-    // 設定画面からリセットしたときにチャット画面の状態も変えるので、チャット画面の ViewModel はエントリーの外で作る
-    val chatViewModel = viewModel {
-        ChatViewModel(container.chatRepository, container.pippiAi, container.clock, container.systemPromptRepository)
-    }
     NavDisplay(
         backStack = backStack,
         entryDecorators = listOf(
@@ -44,8 +40,11 @@ internal fun PippiChatNavigation(container: AppContainer) {
         ),
         entryProvider = entryProvider {
             entry<PippiChatRoute.Chat> {
+                val viewModel = viewModel {
+                    ChatViewModel(container.chatRepository, container.pippiAi, container.clock, container.systemPromptRepository)
+                }
                 ChatEntry(
-                    viewModel = chatViewModel,
+                    viewModel = viewModel,
                     onAuthenticated = {
                         if (backStack.last() != PippiChatRoute.Settings) {
                             backStack.add(PippiChatRoute.Settings)
@@ -61,7 +60,6 @@ internal fun PippiChatNavigation(container: AppContainer) {
                 }
                 SettingsScreen(
                     viewModel = viewModel,
-                    onResetHistory = chatViewModel::resetHistory,
                     onBack = { backStack.remove(PippiChatRoute.Settings) }
                 )
             }
