@@ -30,16 +30,13 @@ class ChatViewModelTest {
     @RegisterExtension
     val mainDispatcherExtension = MainDispatcherExtension()
 
-    private val clock = MutableClock(Instant.parse("2026-12-16T01:00:00Z"))
-    private val repository = InMemoryChatRepository()
-    private val ai = ScriptedPippiAi()
-    private val systemPromptRepository = InMemorySystemPromptRepository()
+    private val fakes = Fakes()
 
     @Test
     @DisplayName("最初のあいさつが済んでいるとき、メッセージを送れば吹き出しが増えて返事待ちになる")
     fun addsBubbleAndWaitsForReplyWhenMessageIsSent() = runTest {
         // Given
-        val viewModel = createViewModelAfterGreeting()
+        val viewModel = createViewModelAfterGreeting(fakes)
 
         // When
         sendText(viewModel, "こんにちは")
@@ -57,25 +54,25 @@ class ChatViewModelTest {
     @DisplayName("返事待ちのとき、AIの返事が届けばAIの吹き出しが増えて返事待ちが終わる")
     fun addsAiBubbleAndStopsWaitingWhenReplyArrives() = runTest {
         // Given
-        val viewModel = createViewModelAfterGreeting()
+        val viewModel = createViewModelAfterGreeting(fakes)
         sendText(viewModel, "こんにちは")
 
         // When
-        respond(ai, AiResult.Success("こんにちは！"))
+        respond(fakes.ai, AiResult.Success("こんにちは！"))
 
         // Then
         val last = viewModel.bubbles().last()
         assertEquals(Sender.AI_ASSISTANT, last.sender)
         assertEquals("こんにちは！", last.text)
         assertFalse(viewModel.uiState.value.isWaitingReply)
-        assertEquals(DEFAULT_SYSTEM_PROMPT, ai.calls.last().systemPrompt)
+        assertEquals(DEFAULT_SYSTEM_PROMPT, fakes.aiCalls.last().systemPrompt)
     }
 
     @Test
     @DisplayName("入力が140文字を超えるとき、送れば先頭の140文字だけが送られる")
     fun sendsOnlyFirst140Characters() = runTest {
         // Given
-        val viewModel = createViewModelAfterGreeting()
+        val viewModel = createViewModelAfterGreeting(fakes)
 
         // When
         sendText(viewModel, "あ".repeat(141))
@@ -88,7 +85,7 @@ class ChatViewModelTest {
     @DisplayName("絵文字を141個入力すれば、1個を1文字と数えて140個までになる")
     fun countsEmojiAsOneCharacterInInputLimit() = runTest {
         // Given
-        val viewModel = createViewModelAfterGreeting()
+        val viewModel = createViewModelAfterGreeting(fakes)
 
         // When
         viewModel.onInputChange("🍎".repeat(141))
@@ -102,7 +99,7 @@ class ChatViewModelTest {
     @DisplayName("入力が空白だけのとき、送っても吹き出しは増えず返事待ちにならない")
     fun doesNotSendBlankInput() = runTest {
         // Given
-        val viewModel = createViewModelAfterGreeting()
+        val viewModel = createViewModelAfterGreeting(fakes)
 
         // When
         sendText(viewModel, "  ")
@@ -116,7 +113,7 @@ class ChatViewModelTest {
     @DisplayName("返事待ちのとき、次のメッセージを送っても送られず入力欄に残る")
     fun keepsNextMessageInInputWhileWaitingForReply() = runTest {
         // Given
-        val viewModel = createViewModelAfterGreeting()
+        val viewModel = createViewModelAfterGreeting(fakes)
         sendText(viewModel, "いち")
 
         // When
@@ -126,14 +123,14 @@ class ChatViewModelTest {
         assertEquals(listOf("やっほー", "いち"), viewModel.bubbles().map { it.text })
         assertEquals("に", viewModel.uiState.value.input)
         assertFalse(viewModel.uiState.value.canSend)
-        assertEquals(2, ai.calls.size)
+        assertEquals(2, fakes.aiCalls.size)
     }
 
     @Test
     @DisplayName("返事待ちのとき、停止すれば再送の印だけが付き、遅れて届いた返事は無視される")
     fun marksMessageAsFailedAndIgnoresLateReplyWhenCanceled() = runTest {
         // Given
-        val viewModel = createViewModelAfterGreeting()
+        val viewModel = createViewModelAfterGreeting(fakes)
         sendText(viewModel, "こんにちは")
 
         // When
@@ -149,7 +146,7 @@ class ChatViewModelTest {
         assertFalse(state.showsNotice)
 
         // When
-        respond(ai, AiResult.Success("おそい へんじ"))
+        respond(fakes.ai, AiResult.Success("おそい へんじ"))
 
         // Then
         assertEquals("こんにちは", viewModel.bubbles().last().text)
@@ -159,11 +156,11 @@ class ChatViewModelTest {
     @DisplayName("返事待ちのとき、返事の取得に失敗すれば再送の印とお知らせが出る")
     fun showsFailedMarkAndNoticeWhenReplyFails() = runTest {
         // Given
-        val viewModel = createViewModelAfterGreeting()
+        val viewModel = createViewModelAfterGreeting(fakes)
         sendText(viewModel, "こんにちは")
 
         // When
-        respond(ai, AiResult.Failure(Reason.OTHER))
+        respond(fakes.ai, AiResult.Failure(Reason.OTHER))
 
         // Then
         val state = viewModel.uiState.value
@@ -176,9 +173,9 @@ class ChatViewModelTest {
     @DisplayName("返事の取得に失敗したとき、再送して返事が届けば再送の印とお知らせが消える")
     fun clearsFailedMarkAndNoticeWhenResendSucceeds() = runTest {
         // Given
-        val viewModel = createViewModelAfterGreeting()
+        val viewModel = createViewModelAfterGreeting(fakes)
         sendText(viewModel, "こんにちは")
-        respond(ai, AiResult.Failure(Reason.OTHER))
+        respond(fakes.ai, AiResult.Failure(Reason.OTHER))
         val failedId = viewModel.bubbles().last().id
 
         // When
@@ -189,7 +186,7 @@ class ChatViewModelTest {
         assertTrue(viewModel.uiState.value.isWaitingReply)
 
         // When
-        respond(ai, AiResult.Success("こんにちは！"))
+        respond(fakes.ai, AiResult.Success("こんにちは！"))
 
         // Then
         val state = viewModel.uiState.value
@@ -198,7 +195,7 @@ class ChatViewModelTest {
         assertFalse(state.showsNotice)
         assertEquals(
             "こんにちは",
-            ai.calls
+            fakes.aiCalls
                 .last()
                 .history
                 .last()
@@ -210,22 +207,22 @@ class ChatViewModelTest {
     @DisplayName("失敗のあとに会話が続いたとき、再送すれば今の時刻で末尾に移る")
     fun movesResentMessageToEndWithCurrentTime() = runTest {
         // Given
-        val viewModel = createViewModelAfterGreeting()
+        val viewModel = createViewModelAfterGreeting(fakes)
         sendText(viewModel, "いち")
-        respond(ai, AiResult.Failure(Reason.OTHER))
+        respond(fakes.ai, AiResult.Failure(Reason.OTHER))
         val failedId = viewModel.bubbles().last().id
         sendText(viewModel, "に")
-        respond(ai, AiResult.Success("にだね"))
-        clock.now = clock.now.plusSeconds(120)
+        respond(fakes.ai, AiResult.Success("にだね"))
+        fakes.clock.now = fakes.clock.now.plusSeconds(120)
 
         // When
         viewModel.resend(failedId)
         runCurrent()
 
         // Then
-        val messages = repository.messages.first()
+        val messages = fakes.messages()
         assertEquals(listOf("やっほー", "に", "にだね", "いち"), messages.map { it.text })
-        assertEquals(clock.now, messages.last().sentAt)
+        assertEquals(fakes.clock.now, messages.last().sentAt)
         assertFalse(messages.last().failed)
     }
 
@@ -233,7 +230,7 @@ class ChatViewModelTest {
     @DisplayName("返事待ちのとき、失敗したメッセージを再送しても何も変わらない")
     fun ignoresResendWhileWaitingForReply() = runTest {
         // Given
-        val viewModel = createViewModelAfterGreeting()
+        val viewModel = createViewModelAfterGreeting(fakes)
         sendText(viewModel, "いち")
         viewModel.cancel()
         runCurrent()
@@ -253,11 +250,11 @@ class ChatViewModelTest {
     @DisplayName("返事待ちのとき、ブロックされれば吹き出しが消えて文が入力欄に戻りお知らせが出る")
     fun restoresInputAndShowsNoticeWhenMessageIsBlocked() = runTest {
         // Given
-        val viewModel = createViewModelAfterGreeting()
+        val viewModel = createViewModelAfterGreeting(fakes)
         sendText(viewModel, "わるいことば")
 
         // When
-        respond(ai, AiResult.Failure(Reason.BLOCKED))
+        respond(fakes.ai, AiResult.Failure(Reason.BLOCKED))
 
         // Then
         val state = viewModel.uiState.value
@@ -272,16 +269,16 @@ class ChatViewModelTest {
     @DisplayName("履歴が空のとき、画面を開けばAIに最初のあいさつを求める")
     fun requestsGreetingWhenHistoryIsEmpty() = runTest {
         // When
-        val viewModel = createViewModel()
+        val viewModel = createViewModel(fakes)
         runCurrent()
 
         // Then
         assertTrue(viewModel.uiState.value.isWaitingReply)
-        assertEquals(emptyList<Any>(), ai.calls.single().history)
-        assertEquals(DEFAULT_SYSTEM_PROMPT, ai.calls.single().systemPrompt)
+        assertEquals(emptyList<Any>(), fakes.aiCalls.single().history)
+        assertEquals(DEFAULT_SYSTEM_PROMPT, fakes.aiCalls.single().systemPrompt)
 
         // When
-        respond(ai, AiResult.Success("やっほー"))
+        respond(fakes.ai, AiResult.Success("やっほー"))
 
         // Then
         assertEquals(Sender.AI_ASSISTANT, viewModel.bubbles().single().sender)
@@ -293,14 +290,14 @@ class ChatViewModelTest {
     @DisplayName("履歴があるとき、画面を開いても最初のあいさつを求めない")
     fun doesNotRequestGreetingWhenHistoryExists() = runTest {
         // Given
-        repository.add(Sender.AI_ASSISTANT, "やっほー", clock.now)
+        fakes.repository.add(Sender.AI_ASSISTANT, "やっほー", fakes.clock.now)
 
         // When
-        val viewModel = createViewModel()
+        val viewModel = createViewModel(fakes)
         runCurrent()
 
         // Then
-        assertTrue(ai.calls.isEmpty())
+        assertTrue(fakes.aiCalls.isEmpty())
         assertFalse(viewModel.uiState.value.isWaitingReply)
         assertEquals(1, viewModel.bubbles().size)
     }
@@ -309,7 +306,7 @@ class ChatViewModelTest {
     @DisplayName("最初のあいさつに失敗したとき、再試行して返事が届けばお知らせと再試行の案内が消える")
     fun clearsNoticeAndGreetingRetryWhenRetrySucceeds() = runTest {
         // Given/When
-        val viewModel = createViewModelAfterFailedGreeting()
+        val viewModel = createViewModelAfterFailedGreeting(fakes)
 
         // Then
         assertTrue(viewModel.uiState.value.showsNotice)
@@ -324,7 +321,7 @@ class ChatViewModelTest {
         assertFalse(viewModel.uiState.value.showsGreetingRetry)
 
         // When
-        respond(ai, AiResult.Success("やっほー"))
+        respond(fakes.ai, AiResult.Success("やっほー"))
 
         // Then
         val state = viewModel.uiState.value
@@ -337,11 +334,11 @@ class ChatViewModelTest {
     @DisplayName("最初のあいさつを待つとき、ブロックされればお知らせと再試行の案内が出る")
     fun showsNoticeAndGreetingRetryWhenGreetingIsBlocked() = runTest {
         // Given
-        val viewModel = createViewModel()
+        val viewModel = createViewModel(fakes)
         runCurrent()
 
         // When
-        respond(ai, AiResult.Failure(Reason.BLOCKED))
+        respond(fakes.ai, AiResult.Failure(Reason.BLOCKED))
 
         // Then
         assertTrue(viewModel.uiState.value.showsNotice)
@@ -352,7 +349,7 @@ class ChatViewModelTest {
     @DisplayName("最初のあいさつを待つとき、停止すればお知らせは出ず再試行の案内だけが出る")
     fun showsOnlyGreetingRetryWhenGreetingIsCanceled() = runTest {
         // Given
-        val viewModel = createViewModel()
+        val viewModel = createViewModel(fakes)
         runCurrent()
 
         // When
@@ -369,7 +366,7 @@ class ChatViewModelTest {
     @DisplayName("最初のあいさつに失敗したとき、自分から送ればお知らせと再試行の案内が消えて返事待ちになる")
     fun clearsNoticeAndGreetingRetryWhenUserSendsMessage() = runTest {
         // Given
-        val viewModel = createViewModelAfterFailedGreeting()
+        val viewModel = createViewModelAfterFailedGreeting(fakes)
 
         // When
         sendText(viewModel, "こんにちは")
@@ -382,7 +379,7 @@ class ChatViewModelTest {
         assertTrue(state.isWaitingReply)
         assertEquals(
             "こんにちは",
-            ai.calls
+            fakes.aiCalls
                 .last()
                 .history
                 .single()
@@ -394,15 +391,15 @@ class ChatViewModelTest {
     @DisplayName("履歴が20件を超えるとき、メッセージを送れば最新の20件だけがAIに渡される")
     fun passesOnlyLatest20MessagesToAi() = runTest {
         // Given
-        repeat(25) { repository.add(if (it % 2 == 0) Sender.AI_ASSISTANT else Sender.USER, "$it", clock.now) }
-        val viewModel = createViewModel()
+        repeat(25) { fakes.repository.add(if (it % 2 == 0) Sender.AI_ASSISTANT else Sender.USER, "$it", fakes.clock.now) }
+        val viewModel = createViewModel(fakes)
         runCurrent()
 
         // When
         sendText(viewModel, "さいご")
 
         // Then
-        val history = ai.calls.single().history
+        val history = fakes.aiCalls.single().history
         assertEquals(20, history.size)
         assertEquals((6..24).map { "$it" } + "さいご", history.map { it.text })
     }
@@ -411,10 +408,10 @@ class ChatViewModelTest {
     @DisplayName("時計の地域が東京のとき、最初のあいさつが届けば東京の日付と時刻で表示される")
     fun showsDateAndTimeInClockZone() = runTest {
         // Given
-        clock.now = Instant.parse("2026-12-15T15:30:00Z")
+        fakes.clock.now = Instant.parse("2026-12-15T15:30:00Z")
 
         // When
-        val viewModel = createViewModelAfterGreeting()
+        val viewModel = createViewModelAfterGreeting(fakes)
 
         // Then
         assertEquals(
@@ -431,40 +428,40 @@ class ChatViewModelTest {
     @DisplayName("会話の途中でプロンプトを保存したとき、メッセージを送れば新しいプロンプトで返事を求める")
     fun usesNewPromptSavedDuringConversation() = runTest {
         // Given
-        val viewModel = createViewModelAfterGreeting()
-        systemPromptRepository.save("あたらしい プロンプト")
+        val viewModel = createViewModelAfterGreeting(fakes)
+        fakes.systemPromptRepository.save("あたらしい プロンプト")
 
         // When
         sendText(viewModel, "こんにちは")
 
         // Then
-        assertEquals("あたらしい プロンプト", ai.calls.last().systemPrompt)
+        assertEquals("あたらしい プロンプト", fakes.aiCalls.last().systemPrompt)
     }
 
     @Test
     @DisplayName("プロンプトを保存済みのとき、画面を開けばそのプロンプトで最初のあいさつを求める")
     fun requestsGreetingWithSavedPrompt() = runTest {
         // Given
-        systemPromptRepository.save("あたらしい プロンプト")
+        fakes.systemPromptRepository.save("あたらしい プロンプト")
 
         // When
-        createViewModel()
+        createViewModel(fakes)
         runCurrent()
 
         // Then
-        assertEquals("あたらしい プロンプト", ai.calls.single().systemPrompt)
+        assertEquals("あたらしい プロンプト", fakes.aiCalls.single().systemPrompt)
     }
 
     @Test
     @DisplayName("会話の履歴があるとき、プロンプトを保存しても履歴は残る")
     fun keepsHistoryWhenPromptIsSaved() = runTest {
         // Given
-        val viewModel = createViewModelAfterGreeting()
+        val viewModel = createViewModelAfterGreeting(fakes)
         sendText(viewModel, "こんにちは")
-        respond(ai, AiResult.Success("こんにちは！"))
+        respond(fakes.ai, AiResult.Success("こんにちは！"))
 
         // When
-        systemPromptRepository.save("あたらしい プロンプト")
+        fakes.systemPromptRepository.save("あたらしい プロンプト")
         runCurrent()
 
         // Then
@@ -475,21 +472,21 @@ class ChatViewModelTest {
     @DisplayName("会話の履歴があるとき、リセットすれば履歴が消えて最初のあいさつからやり直しになる")
     fun clearsHistoryAndRequestsGreetingAgainWhenReset() = runTest {
         // Given
-        val viewModel = createViewModelAfterGreeting()
+        val viewModel = createViewModelAfterGreeting(fakes)
         sendText(viewModel, "こんにちは")
-        respond(ai, AiResult.Success("こんにちは！"))
+        respond(fakes.ai, AiResult.Success("こんにちは！"))
 
         // When
         viewModel.resetHistory()
         runCurrent()
 
         // Then
-        assertTrue(repository.messages.first().isEmpty())
+        assertTrue(fakes.messages().isEmpty())
         assertTrue(viewModel.uiState.value.isWaitingReply)
-        assertEquals(emptyList<Any>(), ai.calls.last().history)
+        assertEquals(emptyList<Any>(), fakes.aiCalls.last().history)
 
         // When
-        respond(ai, AiResult.Success("また あえたね"))
+        respond(fakes.ai, AiResult.Success("また あえたね"))
 
         // Then
         assertEquals(listOf("また あえたね"), viewModel.bubbles().map { it.text })
@@ -500,9 +497,9 @@ class ChatViewModelTest {
     @DisplayName("返事待ちのとき、リセットすれば遅れて届いた返事は履歴に入らない")
     fun ignoresLateReplyAfterReset() = runTest {
         // Given
-        val viewModel = createViewModelAfterGreeting()
+        val viewModel = createViewModelAfterGreeting(fakes)
         sendText(viewModel, "こんにちは")
-        val pending = ai.calls.last()
+        val pending = fakes.aiCalls.last()
 
         // When
         viewModel.resetHistory()
@@ -511,17 +508,17 @@ class ChatViewModelTest {
         runCurrent()
 
         // Then
-        assertTrue(repository.messages.first().isEmpty())
+        assertTrue(fakes.messages().isEmpty())
         assertTrue(viewModel.uiState.value.isWaitingReply)
         assertFalse(viewModel.uiState.value.showsGreetingRetry)
-        assertEquals(emptyList<Any>(), ai.calls.last().history)
+        assertEquals(emptyList<Any>(), fakes.aiCalls.last().history)
     }
 
     @Test
     @DisplayName("最初のあいさつに失敗したとき、リセットすればお知らせと再試行の案内が消えてあいさつを求め直す")
     fun clearsNoticeAndRequestsGreetingAgainWhenResetAfterFailure() = runTest {
         // Given
-        val viewModel = createViewModelAfterFailedGreeting()
+        val viewModel = createViewModelAfterFailedGreeting(fakes)
 
         // When
         viewModel.resetHistory()
@@ -530,41 +527,52 @@ class ChatViewModelTest {
         // Then
         assertFalse(viewModel.uiState.value.showsNotice)
         assertFalse(viewModel.uiState.value.showsGreetingRetry)
-        assertEquals(2, ai.calls.size)
+        assertEquals(2, fakes.aiCalls.size)
     }
 
     @Test
     @DisplayName("ブロックされて履歴が空になっても、最初のあいさつを求め直さない")
     fun doesNotRequestGreetingAgainWhenBlockedMessageEmptiesHistory() = runTest {
         // Given
-        val viewModel = createViewModelAfterFailedGreeting()
+        val viewModel = createViewModelAfterFailedGreeting(fakes)
         sendText(viewModel, "わるいことば")
 
         // When
-        respond(ai, AiResult.Failure(Reason.BLOCKED))
+        respond(fakes.ai, AiResult.Failure(Reason.BLOCKED))
 
         // Then
-        assertTrue(repository.messages.first().isEmpty())
-        assertEquals(2, ai.calls.size)
+        assertTrue(fakes.messages().isEmpty())
+        assertEquals(2, fakes.aiCalls.size)
         assertFalse(viewModel.uiState.value.isWaitingReply)
         assertEquals("わるいことば", viewModel.uiState.value.input)
     }
+}
 
-    private fun createViewModel() = ChatViewModel(repository, ai, clock, systemPromptRepository)
+private class Fakes {
+    val clock = MutableClock(Instant.parse("2026-12-16T01:00:00Z"))
+    val repository = InMemoryChatRepository()
+    val ai = ScriptedPippiAi()
+    val systemPromptRepository = InMemorySystemPromptRepository()
+    val aiCalls get() = ai.calls
 
-    private fun TestScope.createViewModelAfterGreeting(): ChatViewModel {
-        val viewModel = createViewModel()
-        runCurrent()
-        respond(ai, AiResult.Success("やっほー"))
-        return viewModel
-    }
+    suspend fun messages() = repository.messages.first()
+}
 
-    private fun TestScope.createViewModelAfterFailedGreeting(): ChatViewModel {
-        val viewModel = createViewModel()
-        runCurrent()
-        respond(ai, AiResult.Failure(Reason.OTHER))
-        return viewModel
-    }
+private fun createViewModel(fakes: Fakes) =
+    ChatViewModel(fakes.repository, fakes.ai, fakes.clock, fakes.systemPromptRepository)
+
+private fun TestScope.createViewModelAfterGreeting(fakes: Fakes): ChatViewModel {
+    val viewModel = createViewModel(fakes)
+    runCurrent()
+    respond(fakes.ai, AiResult.Success("やっほー"))
+    return viewModel
+}
+
+private fun TestScope.createViewModelAfterFailedGreeting(fakes: Fakes): ChatViewModel {
+    val viewModel = createViewModel(fakes)
+    runCurrent()
+    respond(fakes.ai, AiResult.Failure(Reason.OTHER))
+    return viewModel
 }
 
 private fun ChatViewModel.bubbles() = uiState.value.items.filterIsInstance<ChatListItem.Bubble>()

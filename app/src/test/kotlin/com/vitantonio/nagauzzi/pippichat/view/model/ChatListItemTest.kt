@@ -11,8 +11,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 class ChatListItemTest {
-    private val tokyo = ZoneId.of("Asia/Tokyo")
-
     @Test
     @DisplayName("東京の日付が途中で変わるとき、一覧を作れば変わり目に日付の区切りが入る")
     fun insertsDateSeparatorWhereTokyoDateChanges() {
@@ -24,7 +22,7 @@ class ChatListItemTest {
         )
 
         // When
-        val items = buildChatListItems(messages, tokyo)
+        val items = buildChatListItems(messages, TOKYO)
 
         // Then
         assertEquals(
@@ -48,7 +46,7 @@ class ChatListItemTest {
         )
 
         // When
-        val items = buildChatListItems(messages, tokyo)
+        val items = buildChatListItems(messages, TOKYO)
 
         // Then
         assertEquals(
@@ -88,9 +86,11 @@ class ChatListItemTest {
     @DisplayName("履歴が空のとき、一覧を作れば何も入らない")
     fun buildsNothingFromEmptyHistory() {
         // When
-        val items = buildChatListItems(emptyList(), tokyo)
+        val items = buildChatListItems(emptyList(), TOKYO)
 
         // Then
         assertEquals(emptyList<ChatListItem>(), items)
     }
 }
+
+private val TOKYO = ZoneId.of("Asia/Tokyo")
