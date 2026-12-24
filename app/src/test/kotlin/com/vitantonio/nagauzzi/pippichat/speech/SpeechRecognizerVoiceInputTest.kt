@@ -11,6 +11,7 @@ import android.speech.SpeechRecognizer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -399,7 +400,7 @@ private fun installRecognitionService() {
 
 private fun startListening(voiceInput: VoiceInput = createVoiceInput()): Listening {
     val texts = mutableListOf<String>()
-    val job = CoroutineScope(Dispatchers.Main.immediate).launch { voiceInput.listen().collect { texts += it } }
+    val job = CoroutineScope(Dispatchers.Main.immediate).launch { voiceInput.listen().toList(texts) }
     shadowOf(Looper.getMainLooper()).idle()
     return Listening(texts, job)
 }

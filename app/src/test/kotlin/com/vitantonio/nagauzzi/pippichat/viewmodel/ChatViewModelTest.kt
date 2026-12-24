@@ -801,7 +801,7 @@ class ChatViewModelTest {
 
         // Then
         val state = viewModel.uiState.value
-        assertEquals(0, fakes.voiceInput.listenCount)
+        assertFalse(fakes.voiceInput.isListening)
         assertEquals("こんにちは", state.input)
         assertEquals(InputButton.SEND, state.inputButton)
     }
@@ -817,7 +817,7 @@ class ChatViewModelTest {
         startListening(viewModel)
 
         // Then
-        assertEquals(0, fakes.voiceInput.listenCount)
+        assertFalse(fakes.voiceInput.isListening)
         assertEquals(InputButton.SEND, viewModel.uiState.value.inputButton)
     }
 

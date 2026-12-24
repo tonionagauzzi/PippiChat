@@ -7,16 +7,14 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 
 internal class ScriptedVoiceInput : VoiceInput {
-    private val sessions = mutableListOf<Channel<String>>()
+    private lateinit var session: Channel<String>
 
     override var isAvailable = true
-    val listenCount get() = sessions.size
     var isListening = false
         private set
 
     override fun listen(): Flow<String> = flow {
-        val session = Channel<String>(Channel.UNLIMITED)
-        sessions += session
+        session = Channel(Channel.UNLIMITED)
         isListening = true
         try {
             emitAll(session)
@@ -26,10 +24,10 @@ internal class ScriptedVoiceInput : VoiceInput {
     }
 
     fun hear(text: String) {
-        sessions.last().trySend(text)
+        session.trySend(text)
     }
 
     fun finish() {
-        sessions.last().close()
+        session.close()
     }
 }

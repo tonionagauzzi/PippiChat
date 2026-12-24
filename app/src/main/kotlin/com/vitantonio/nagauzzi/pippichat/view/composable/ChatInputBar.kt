@@ -73,28 +73,38 @@ internal fun ChatInputBar(
                 }
             }
             when (inputButton) {
-                InputButton.SEND -> IconButton(onClick = onSend, enabled = canSend) {
+                InputButton.SEND -> IconButton(
+                    onClick = onSend,
+                    enabled = canSend,
+                    colors = IconButtonDefaults.iconButtonColors(
+                        contentColor = SendEnabled,
+                        disabledContentColor = Color.LightGray
+                    )
+                ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_send),
-                        contentDescription = stringResource(R.string.send),
-                        tint = if (canSend) SendEnabled else Color.LightGray
+                        contentDescription = stringResource(R.string.send)
                     )
                 }
-                InputButton.START_LISTENING -> IconButton(onClick = onStartListening) {
+                InputButton.START_LISTENING -> IconButton(
+                    onClick = onStartListening,
+                    colors = IconButtonDefaults.iconButtonColors(contentColor = SendEnabled)
+                ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_mic),
-                        contentDescription = stringResource(R.string.start_listening),
-                        tint = SendEnabled
+                        contentDescription = stringResource(R.string.start_listening)
                     )
                 }
                 InputButton.STOP_LISTENING -> IconButton(
                     onClick = onStopListening,
-                    colors = IconButtonDefaults.iconButtonColors(containerColor = ListeningBackground)
+                    colors = IconButtonDefaults.iconButtonColors(
+                        containerColor = ListeningBackground,
+                        contentColor = Color.White
+                    )
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_mic),
-                        contentDescription = stringResource(R.string.stop_listening),
-                        tint = Color.White
+                        contentDescription = stringResource(R.string.stop_listening)
                     )
                 }
             }
