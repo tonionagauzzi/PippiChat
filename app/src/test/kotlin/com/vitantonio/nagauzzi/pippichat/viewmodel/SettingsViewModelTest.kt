@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
 
@@ -25,7 +26,8 @@ class SettingsViewModelTest {
     private val repository = InMemorySystemPromptRepository()
 
     @Test
-    fun `保存済みのプロンプトがあるとき、設定を開けばその文が下書きになる`() = runTest {
+    @DisplayName("保存済みのプロンプトがあるとき、設定を開けばその文が下書きになる")
+    fun showsSavedPromptAsDraft() = runTest {
         // Given
         repository.save("ほぞんずみ")
 
@@ -42,7 +44,8 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `保存済みのプロンプトがないとき、設定を開けば既定のプロンプトが下書きになる`() = runTest {
+    @DisplayName("保存済みのプロンプトがないとき、設定を開けば既定のプロンプトが下書きになる")
+    fun showsDefaultPromptAsDraftWhenNothingIsSaved() = runTest {
         // When
         val viewModel = SettingsViewModel(repository)
         runCurrent()
@@ -52,7 +55,8 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `設定を開いているとき、下書きを書き換えても保存するまでプロンプトは変わらない`() = runTest {
+    @DisplayName("設定を開いているとき、下書きを書き換えても保存するまでプロンプトは変わらない")
+    fun keepsPromptUnchangedUntilDraftIsSaved() = runTest {
         // Given
         val viewModel = SettingsViewModel(repository)
         runCurrent()
@@ -68,7 +72,8 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `下書きを書き換えたとき、保存すればプロンプトが変わり保存済みの表示が出る`() = runTest {
+    @DisplayName("下書きを書き換えたとき、保存すればプロンプトが変わり保存済みの表示が出る")
+    fun savesDraftAndShowsSavedMessage() = runTest {
         // Given
         val viewModel = SettingsViewModel(repository)
         runCurrent()
@@ -87,7 +92,8 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `保存済みの表示が出ているとき、下書きを書き換えれば表示が消えて再び保存できる`() = runTest {
+    @DisplayName("保存済みの表示が出ているとき、下書きを書き換えれば表示が消えて再び保存できる")
+    fun hidesSavedMessageWhenDraftIsEditedAgain() = runTest {
         // Given
         val viewModel = SettingsViewModel(repository)
         runCurrent()
@@ -104,7 +110,8 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `下書きを書き換えたとき、元の文に戻せば保存できなくなる`() = runTest {
+    @DisplayName("下書きを書き換えたとき、元の文に戻せば保存できなくなる")
+    fun disablesSaveWhenDraftReturnsToOriginal() = runTest {
         // Given
         val viewModel = SettingsViewModel(repository)
         runCurrent()
@@ -118,7 +125,8 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `下書きが空白だけのとき、保存してもプロンプトは変わらない`() = runTest {
+    @DisplayName("下書きが空白だけのとき、保存してもプロンプトは変わらない")
+    fun doesNotSaveBlankDraft() = runTest {
         // Given
         val viewModel = SettingsViewModel(repository)
         runCurrent()
@@ -134,7 +142,8 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `保存中のとき、もう一度保存しても保存は1回だけになる`() = runTest {
+    @DisplayName("保存中のとき、もう一度保存しても保存は1回だけになる")
+    fun savesOnlyOnceWhileSaving() = runTest {
         // Given
         val slow = SlowSystemPromptRepository()
         val viewModel = SettingsViewModel(slow)
@@ -166,7 +175,8 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `設定の読み込みが終わっていないとき、下書きを書き換えても無視される`() = runTest {
+    @DisplayName("設定の読み込みが終わっていないとき、下書きを書き換えても無視される")
+    fun ignoresDraftChangeBeforePromptIsLoaded() = runTest {
         // Given
         repository.save("ほぞんずみ")
         val viewModel = SettingsViewModel(repository)

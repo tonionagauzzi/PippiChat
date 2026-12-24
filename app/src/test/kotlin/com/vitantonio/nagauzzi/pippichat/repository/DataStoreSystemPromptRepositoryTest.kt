@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -15,7 +16,8 @@ class DataStoreSystemPromptRepositoryTest {
     lateinit var temporaryFolder: File
 
     @Test
-    fun `何も保存していないとき、プロンプトを読めば既定のプロンプトになる`() = runTest {
+    @DisplayName("何も保存していないとき、プロンプトを読めば既定のプロンプトになる")
+    fun returnsDefaultPromptWhenNothingIsSaved() = runTest {
         // Given
         val repository = createRepository(temporaryFolder)
 
@@ -27,7 +29,8 @@ class DataStoreSystemPromptRepositoryTest {
     }
 
     @Test
-    fun `プロンプトを保存すれば、保存した文を読み出せる`() = runTest {
+    @DisplayName("プロンプトを保存すれば、保存した文を読み出せる")
+    fun returnsSavedPrompt() = runTest {
         // Given
         val repository = createRepository(temporaryFolder)
 
@@ -39,7 +42,8 @@ class DataStoreSystemPromptRepositoryTest {
     }
 
     @Test
-    fun `保存済みのとき、別のプロンプトを保存すれば新しい文に置き換わる`() = runTest {
+    @DisplayName("保存済みのとき、別のプロンプトを保存すれば新しい文に置き換わる")
+    fun replacesSavedPromptWithNewOne() = runTest {
         // Given
         val repository = createRepository(temporaryFolder)
         repository.save("いちばんめ")

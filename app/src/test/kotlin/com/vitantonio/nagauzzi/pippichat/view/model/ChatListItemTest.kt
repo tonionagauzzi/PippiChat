@@ -4,6 +4,7 @@ import com.vitantonio.nagauzzi.pippichat.model.ChatMessage
 import com.vitantonio.nagauzzi.pippichat.model.Sender
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import java.time.Instant
 import java.time.LocalDate
@@ -13,7 +14,8 @@ class ChatListItemTest {
     private val tokyo = ZoneId.of("Asia/Tokyo")
 
     @Test
-    fun `東京の日付が途中で変わるとき、一覧を作れば変わり目に日付の区切りが入る`() {
+    @DisplayName("東京の日付が途中で変わるとき、一覧を作れば変わり目に日付の区切りが入る")
+    fun insertsDateSeparatorWhereTokyoDateChanges() {
         // Given
         val messages = listOf(
             ChatMessage(1, Sender.AI_ASSISTANT, "やっほー", Instant.parse("2026-12-15T14:58:00Z")),
@@ -38,7 +40,8 @@ class ChatListItemTest {
     }
 
     @Test
-    fun `時と分が1桁のとき、一覧を作れば0で埋めた2桁の時刻になる`() {
+    @DisplayName("時と分が1桁のとき、一覧を作れば0で埋めた2桁の時刻になる")
+    fun padsHourAndMinuteWithZero() {
         // Given
         val messages = listOf(
             ChatMessage(1, Sender.USER, "あ", Instant.parse("2027-01-02T00:05:00Z"), failed = true)
@@ -58,7 +61,8 @@ class ChatListItemTest {
     }
 
     @Test
-    fun `月と日が1桁のとき、日付の区切りを表示すれば0で埋めた2桁になる`() {
+    @DisplayName("月と日が1桁のとき、日付の区切りを表示すれば0で埋めた2桁になる")
+    fun padsMonthAndDayWithZero() {
         // When
         val january = ChatListItem.DateSeparator(LocalDate.of(2027, 1, 2)).label
         val december = ChatListItem.DateSeparator(LocalDate.of(2026, 12, 16)).label
@@ -69,7 +73,8 @@ class ChatListItemTest {
     }
 
     @Test
-    fun `年だけが違うとき、日付の区切りを比べれば表示は同じでもキーは異なる`() {
+    @DisplayName("年だけが違うとき、日付の区切りを比べれば表示は同じでもキーは異なる")
+    fun hasDifferentKeysForSameDateInDifferentYears() {
         // Given
         val thisYear = ChatListItem.DateSeparator(LocalDate.of(2026, 12, 16))
         val nextYear = ChatListItem.DateSeparator(LocalDate.of(2027, 12, 16))
@@ -80,7 +85,8 @@ class ChatListItemTest {
     }
 
     @Test
-    fun `履歴が空のとき、一覧を作れば何も入らない`() {
+    @DisplayName("履歴が空のとき、一覧を作れば何も入らない")
+    fun buildsNothingFromEmptyHistory() {
         // When
         val items = buildChatListItems(emptyList(), tokyo)
 

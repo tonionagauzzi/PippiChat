@@ -17,13 +17,15 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import java.io.IOException
 import java.time.Instant
 
 class GeminiPippiAiTest {
     @Test
-    fun `履歴が空のとき、返事を求めればプロンプトとあいさつの指示が送られる`() = runTest {
+    @DisplayName("履歴が空のとき、返事を求めればプロンプトとあいさつの指示が送られる")
+    fun sendsPromptAndGreetingInstructionWhenHistoryIsEmpty() = runTest {
         // Given
         val client = RecordingGeminiClient { response("やっほー") }
 
@@ -37,7 +39,8 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun `利用者とAIの発言があるとき、返事を求めれば送り手に応じた役割で送られる`() = runTest {
+    @DisplayName("利用者とAIの発言があるとき、返事を求めれば送り手に応じた役割で送られる")
+    fun mapsSendersToRoles() = runTest {
         // Given
         val client = RecordingGeminiClient { response("うん") }
         val history = listOf(
@@ -55,7 +58,8 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun `履歴がAIの発言から始まるとき、返事を求めれば先頭にあいさつの指示が補われる`() = runTest {
+    @DisplayName("履歴がAIの発言から始まるとき、返事を求めれば先頭にあいさつの指示が補われる")
+    fun prependsGreetingInstructionWhenHistoryStartsWithAi() = runTest {
         // Given
         val client = RecordingGeminiClient { response("いいね") }
         val history = listOf(
@@ -73,7 +77,8 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun `利用者の発言が続くとき、返事を求めれば1つの発言にまとめて送られる`() = runTest {
+    @DisplayName("利用者の発言が続くとき、返事を求めれば1つの発言にまとめて送られる")
+    fun mergesConsecutiveUserMessages() = runTest {
         // Given
         val client = RecordingGeminiClient { response("そうなんだ") }
         val history = listOf(
@@ -91,7 +96,8 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun `返事の末尾に改行があるとき、返事を求めれば改行を除いた文で成功になる`() = runTest {
+    @DisplayName("返事の末尾に改行があるとき、返事を求めれば改行を除いた文で成功になる")
+    fun trimsTrailingNewlineFromReply() = runTest {
         // When
         val result = replyWith { response("やっほー！\n") }
 
@@ -100,7 +106,8 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun `返事が空白だけのとき、返事を求めれば失敗になる`() = runTest {
+    @DisplayName("返事が空白だけのとき、返事を求めれば失敗になる")
+    fun failsWhenReplyIsBlank() = runTest {
         // When
         val result = replyWith { response(" ") }
 
@@ -109,7 +116,8 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun `返事に文がないとき、返事を求めれば失敗になる`() = runTest {
+    @DisplayName("返事に文がないとき、返事を求めれば失敗になる")
+    fun failsWhenReplyHasNoText() = runTest {
         // When
         val result = replyWith { response(null) }
 
@@ -118,7 +126,8 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun `安全性を理由に終わった応答が届くとき、返事を求めればブロックになる`() = runTest {
+    @DisplayName("安全性を理由に終わった応答が届くとき、返事を求めればブロックになる")
+    fun isBlockedWhenResponseFinishesForSafety() = runTest {
         // When
         val result = replyWith { response("", FinishReason.SAFETY) }
 
@@ -127,7 +136,8 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun `プロンプトを拒否する例外が起きるとき、返事を求めればブロックになる`() = runTest {
+    @DisplayName("プロンプトを拒否する例外が起きるとき、返事を求めればブロックになる")
+    fun isBlockedWhenPromptIsRejected() = runTest {
         // When
         val result = replyWith { throw promptBlocked() }
 
@@ -136,7 +146,8 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun `安全性を理由に応答が止まる例外が起きるとき、返事を求めればブロックになる`() = runTest {
+    @DisplayName("安全性を理由に応答が止まる例外が起きるとき、返事を求めればブロックになる")
+    fun isBlockedWhenResponseStopsForSafety() = runTest {
         // Given
         val stopped = responseStopped(response("", FinishReason.SAFETY))
 
@@ -148,7 +159,8 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun `安全性以外の理由で応答が止まる例外が起きるとき、返事を求めれば失敗になる`() = runTest {
+    @DisplayName("安全性以外の理由で応答が止まる例外が起きるとき、返事を求めれば失敗になる")
+    fun failsWhenResponseStopsForOtherReason() = runTest {
         // Given
         val stopped = responseStopped(response("やっ", FinishReason.MAX_TOKENS))
 
@@ -160,7 +172,8 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun `通信に失敗するとき、返事を求めれば失敗になる`() = runTest {
+    @DisplayName("通信に失敗するとき、返事を求めれば失敗になる")
+    fun failsWhenNetworkFails() = runTest {
         // When
         val result = replyWith { throw IOException("offline") }
 
@@ -169,7 +182,8 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun `返事を求めている間に取り消されれば、失敗にせず取り消しの例外を投げる`() = runTest {
+    @DisplayName("返事を求めている間に取り消されれば、失敗にせず取り消しの例外を投げる")
+    fun rethrowsCancellation() = runTest {
         // When
         val thrown = runCatching { replyWith { throw CancellationException("cancelled") } }.exceptionOrNull()
 
