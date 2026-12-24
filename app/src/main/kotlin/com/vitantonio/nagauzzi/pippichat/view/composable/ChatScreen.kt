@@ -46,6 +46,7 @@ internal fun ChatScreen(viewModel: ChatViewModel, onSettingsClick: () -> Unit) {
         onSend = viewModel::send,
         onCancel = viewModel::cancel,
         onResend = viewModel::resend,
+        onSpeakAgain = viewModel::speakAgain,
         onRetryGreeting = viewModel::retryGreeting,
         onStartNewChat = viewModel::startNewChat,
         onSettingsClick = onSettingsClick
@@ -59,6 +60,7 @@ private fun ChatContent(
     onSend: () -> Unit,
     onCancel: () -> Unit,
     onResend: (Long) -> Unit,
+    onSpeakAgain: (Long) -> Unit,
     onRetryGreeting: () -> Unit,
     onStartNewChat: () -> Unit,
     onSettingsClick: () -> Unit,
@@ -79,7 +81,12 @@ private fun ChatContent(
         containerColor = ChatBackground
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            MessageList(items = state.items, isWaitingReply = state.isWaitingReply, onResend = onResend)
+            MessageList(
+                items = state.items,
+                isWaitingReply = state.isWaitingReply,
+                onResend = onResend,
+                onSpeakAgain = onSpeakAgain
+            )
             Column(
                 modifier = Modifier.align(Alignment.Center),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -116,7 +123,12 @@ private fun ChatContent(
 }
 
 @Composable
-private fun MessageList(items: List<ChatListItem>, isWaitingReply: Boolean, onResend: (Long) -> Unit) {
+private fun MessageList(
+    items: List<ChatListItem>,
+    isWaitingReply: Boolean,
+    onResend: (Long) -> Unit,
+    onSpeakAgain: (Long) -> Unit,
+) {
     val listState = rememberLazyListState()
     // キーつきの一覧は見えていた項目の位置を保つので、そのままだと新しい吹き出しが入力欄の裏に隠れる
     LaunchedEffect(items.lastOrNull()?.key, isWaitingReply) {
@@ -131,14 +143,18 @@ private fun MessageList(items: List<ChatListItem>, isWaitingReply: Boolean, onRe
     ) {
         if (isWaitingReply) {
             item(key = "waiting") {
-                AiAssistantMessageRow(text = stringResource(R.string.waiting_reply), time = null)
+                AiAssistantMessageRow(text = stringResource(R.string.waiting_reply), time = null, onClick = null)
             }
         }
         items(items.asReversed(), key = { it.key }) { item ->
             when (item) {
                 is ChatListItem.DateSeparator -> DateSeparatorLabel(item.label)
                 is ChatListItem.Bubble -> when (item.sender) {
-                    Sender.AI_ASSISTANT -> AiAssistantMessageRow(text = item.text, time = item.time)
+                    Sender.AI_ASSISTANT -> AiAssistantMessageRow(
+                        text = item.text,
+                        time = item.time,
+                        onClick = { onSpeakAgain(item.id) }
+                    )
                     Sender.USER -> UserMessageRow(
                         text = item.text,
                         time = item.time,
@@ -160,7 +176,7 @@ private val previewItems = listOf(
 @Composable
 private fun ChatContentPreview(state: ChatUiState) {
     PippiChatTheme {
-        ChatContent(state, {}, {}, {}, {}, {}, {}, {})
+        ChatContent(state, {}, {}, {}, {}, {}, {}, {}, {})
     }
 }
 

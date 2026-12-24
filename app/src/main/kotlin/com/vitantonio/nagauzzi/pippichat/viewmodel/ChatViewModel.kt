@@ -9,6 +9,7 @@ import com.vitantonio.nagauzzi.pippichat.model.ChatMessage
 import com.vitantonio.nagauzzi.pippichat.model.Sender
 import com.vitantonio.nagauzzi.pippichat.repository.ChatRepository
 import com.vitantonio.nagauzzi.pippichat.repository.SystemPromptRepository
+import com.vitantonio.nagauzzi.pippichat.speech.SpeechPlayer
 import com.vitantonio.nagauzzi.pippichat.view.model.buildChatListItems
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -32,6 +33,7 @@ internal class ChatViewModel(
     private val ai: PippiAi,
     private val clock: Clock,
     private val systemPromptRepository: SystemPromptRepository,
+    private val speechPlayer: SpeechPlayer,
 ) : ViewModel() {
     private data class LocalState(
         val input: String = "",
@@ -43,6 +45,7 @@ internal class ChatViewModel(
     private val local = MutableStateFlow(LocalState())
     private var requestJob: Job? = null
     private var newChatJob: Job? = null
+    private var isInForeground = true
 
     private val items = repository.messages.map { buildChatListItems(it, clock.zone) }
 
@@ -91,6 +94,7 @@ internal class ChatViewModel(
 
     fun startNewChat() {
         if (newChatJob?.isActive == true) return
+        speechPlayer.stop()
         newChatJob = viewModelScope.launch {
             requestJob?.cancelAndJoin()
             repository.deleteAll()
@@ -100,6 +104,24 @@ internal class ChatViewModel(
 
     fun cancel() {
         requestJob?.cancel()
+    }
+
+    fun speakAgain(messageId: Long) {
+        viewModelScope.launch {
+            repository.messages
+                .first()
+                .find { it.id == messageId && it.sender == Sender.AI_ASSISTANT }
+                ?.let(::speak)
+        }
+    }
+
+    fun onForeground() {
+        isInForeground = true
+    }
+
+    fun onBackground() {
+        isInForeground = false
+        speechPlayer.stop()
     }
 
     private fun requestGreeting() {
@@ -145,7 +167,13 @@ internal class ChatViewModel(
         ai.reply(systemPromptRepository.systemPrompt.first(), history)
 
     private suspend fun addAiAssistantMessage(reply: AiResult.Success) {
-        repository.add(Sender.AI_ASSISTANT, reply.displayText, clock.instant(), reply.speechText)
+        val message = repository.add(Sender.AI_ASSISTANT, reply.displayText, clock.instant(), reply.speechText)
+        // 返事を待つ間に裏に回っていたら、ほかのアプリを使っている最中に突然声が出てしまう
+        if (isInForeground) speak(message)
+    }
+
+    private fun speak(message: ChatMessage) {
+        speechPlayer.speak(message.speechText ?: message.text)
     }
 
     private fun launchRequest(block: suspend () -> Unit) {

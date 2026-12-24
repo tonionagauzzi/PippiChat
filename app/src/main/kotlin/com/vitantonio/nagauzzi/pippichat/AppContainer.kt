@@ -12,6 +12,8 @@ import com.vitantonio.nagauzzi.pippichat.repository.ChatRepository
 import com.vitantonio.nagauzzi.pippichat.repository.DataStoreSystemPromptRepository
 import com.vitantonio.nagauzzi.pippichat.repository.RoomChatRepository
 import com.vitantonio.nagauzzi.pippichat.repository.SystemPromptRepository
+import com.vitantonio.nagauzzi.pippichat.speech.SpeechPlayer
+import com.vitantonio.nagauzzi.pippichat.speech.TextToSpeechPlayer
 import java.time.Clock
 
 internal class AppContainer(
@@ -25,5 +27,6 @@ internal class AppContainer(
         PreferenceDataStoreFactory.create(produceFile = { context.preferencesDataStoreFile("settings") })
     )
     val pippiAi: PippiAi = GeminiPippiAi(FirebaseGeminiClient())
+    val speechPlayer: SpeechPlayer = TextToSpeechPlayer(context)
     val clock: Clock = Clock.systemDefaultZone()
 }

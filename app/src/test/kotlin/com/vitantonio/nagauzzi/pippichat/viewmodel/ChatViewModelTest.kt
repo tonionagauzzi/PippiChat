@@ -10,6 +10,7 @@ import com.vitantonio.nagauzzi.pippichat.testing.InMemoryChatRepository
 import com.vitantonio.nagauzzi.pippichat.testing.InMemorySystemPromptRepository
 import com.vitantonio.nagauzzi.pippichat.testing.MainDispatcherExtension
 import com.vitantonio.nagauzzi.pippichat.testing.MutableClock
+import com.vitantonio.nagauzzi.pippichat.testing.RecordingSpeechPlayer
 import com.vitantonio.nagauzzi.pippichat.testing.ScriptedPippiAi
 import com.vitantonio.nagauzzi.pippichat.view.model.ChatListItem
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -554,6 +555,160 @@ class ChatViewModelTest {
         assertFalse(viewModel.uiState.value.isWaitingReply)
         assertEquals("わるいことば", viewModel.uiState.value.input)
     }
+
+    @Test
+    @DisplayName("履歴が空のとき、最初のあいさつが届けば読み上げ用の文で読み上げる")
+    fun speaksGreetingWhenItArrives() = runTest {
+        // Given
+        createViewModel(fakes)
+
+        // When
+        respond(fakes.ai, AiResult.Success(displayText = "きょうは なにを したの？", speechText = "今日は何をしたの？"))
+
+        // Then
+        assertEquals(listOf("今日は何をしたの？"), fakes.speechPlayer.spokenTexts)
+    }
+
+    @Test
+    @DisplayName("返事待ちのとき、AIの返事が届けば読み上げ用の文で読み上げる")
+    fun speaksReplyWhenItArrives() = runTest {
+        // Given
+        val viewModel = createViewModelAfterGreeting(fakes)
+        sendText(viewModel, "こうえん いった")
+        fakes.speechPlayer.spokenTexts.clear()
+
+        // When
+        respond(fakes.ai, AiResult.Success(displayText = "こうえんだね", speechText = "公園だね"))
+
+        // Then
+        assertEquals(listOf("公園だね"), fakes.speechPlayer.spokenTexts)
+    }
+
+    @Test
+    @DisplayName("返事待ちのとき、返事の取得に失敗すれば何も読み上げない")
+    fun speaksNothingWhenReplyFails() = runTest {
+        // Given
+        val viewModel = createViewModelAfterGreeting(fakes)
+        sendText(viewModel, "こんにちは")
+        fakes.speechPlayer.spokenTexts.clear()
+
+        // When
+        respond(fakes.ai, AiResult.Failure(Reason.OTHER))
+
+        // Then
+        assertEquals(emptyList<String>(), fakes.speechPlayer.spokenTexts)
+    }
+
+    @Test
+    @DisplayName("履歴があるとき、画面を開いただけでは読み上げない")
+    fun speaksNothingWhenHistoryIsShown() = runTest {
+        // Given
+        fakes.repository.add(Sender.AI_ASSISTANT, "こうえんだね", fakes.clock.now, speechText = "公園だね")
+
+        // When
+        createViewModel(fakes)
+
+        // Then
+        assertEquals(emptyList<String>(), fakes.speechPlayer.spokenTexts)
+    }
+
+    @Test
+    @DisplayName("AIの吹き出しに読み上げ用の文があるとき、吹き出しを押せばその文で読み上げる")
+    fun speaksSpeechTextWhenAiBubbleIsPressed() = runTest {
+        // Given
+        val message = fakes.repository.add(Sender.AI_ASSISTANT, "こうえんだね", fakes.clock.now, speechText = "公園だね")
+        fakes.repository.add(Sender.AI_ASSISTANT, "またね", fakes.clock.now, speechText = "またね")
+        val viewModel = createViewModel(fakes)
+
+        // When
+        viewModel.speakAgain(message.id)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf("公園だね"), fakes.speechPlayer.spokenTexts)
+    }
+
+    @Test
+    @DisplayName("AIの吹き出しに読み上げ用の文がないとき、吹き出しを押せば表示用の文で読み上げる")
+    fun speaksDisplayTextWhenAiBubbleHasNoSpeechText() = runTest {
+        // Given
+        val message = fakes.repository.add(Sender.AI_ASSISTANT, "こうえんだね", fakes.clock.now)
+        val viewModel = createViewModel(fakes)
+
+        // When
+        viewModel.speakAgain(message.id)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf("こうえんだね"), fakes.speechPlayer.spokenTexts)
+    }
+
+    @Test
+    @DisplayName("子どもの吹き出しがあるとき、その吹き出しを指定しても読み上げない")
+    fun speaksNothingWhenUserBubbleIsPressed() = runTest {
+        // Given
+        val message = fakes.repository.add(Sender.USER, "こんにちは", fakes.clock.now)
+        val viewModel = createViewModel(fakes)
+
+        // When
+        viewModel.speakAgain(message.id)
+        runCurrent()
+
+        // Then
+        assertEquals(emptyList<String>(), fakes.speechPlayer.spokenTexts)
+    }
+
+    @Test
+    @DisplayName("返事を読み上げているとき、新しいチャットを始めれば読み上げが止まる")
+    fun stopsSpeakingWhenNewChatStarts() = runTest {
+        // Given
+        val viewModel = createViewModelAfterGreeting(fakes)
+
+        // When
+        viewModel.startNewChat()
+        runCurrent()
+
+        // Then
+        assertEquals(1, fakes.speechPlayer.stopCount)
+    }
+
+    @Test
+    @DisplayName("返事を読み上げているとき、アプリが裏に回れば読み上げが止まる")
+    fun stopsSpeakingWhenAppGoesToBackground() = runTest {
+        // Given
+        val viewModel = createViewModelAfterGreeting(fakes)
+
+        // When
+        viewModel.onBackground()
+
+        // Then
+        assertEquals(1, fakes.speechPlayer.stopCount)
+    }
+
+    @Test
+    @DisplayName("アプリが裏に回っているとき、返事が届いても読み上げず、表に戻ったあとの返事は読み上げる")
+    fun speaksOnlyRepliesThatArriveInForeground() = runTest {
+        // Given
+        val viewModel = createViewModelAfterGreeting(fakes)
+        fakes.speechPlayer.spokenTexts.clear()
+        sendText(viewModel, "いち")
+        viewModel.onBackground()
+
+        // When
+        respond(fakes.ai, AiResult.Success(displayText = "いちだね", speechText = "一だね"))
+
+        // Then
+        assertEquals("いちだね", viewModel.bubbles().last().text)
+        assertEquals(emptyList<String>(), fakes.speechPlayer.spokenTexts)
+
+        // When
+        viewModel.onForeground()
+        sendText(viewModel, "に")
+        respond(fakes.ai, AiResult.Success(displayText = "にだね", speechText = "二だね"))
+
+        // Then
+        assertEquals(listOf("二だね"), fakes.speechPlayer.spokenTexts)
+    }
 }
 
 private class Fakes {
@@ -561,13 +716,14 @@ private class Fakes {
     val repository = InMemoryChatRepository()
     val ai = ScriptedPippiAi()
     val systemPromptRepository = InMemorySystemPromptRepository()
+    val speechPlayer = RecordingSpeechPlayer()
     val aiCalls get() = ai.calls
 
     suspend fun messages() = repository.messages.first()
 }
 
 private fun TestScope.createViewModel(fakes: Fakes): ChatViewModel {
-    val viewModel = ChatViewModel(fakes.repository, fakes.ai, fakes.clock, fakes.systemPromptRepository)
+    val viewModel = ChatViewModel(fakes.repository, fakes.ai, fakes.clock, fakes.systemPromptRepository, fakes.speechPlayer)
     runCurrent()
     return viewModel
 }

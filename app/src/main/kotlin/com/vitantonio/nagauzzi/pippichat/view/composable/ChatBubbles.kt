@@ -2,6 +2,7 @@ package com.vitantonio.nagauzzi.pippichat.view.composable
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,7 +41,7 @@ private val AiAssistantBubbleShape = RoundedCornerShape(topStart = 4.dp, topEnd 
 private val UserBubbleShape = RoundedCornerShape(topStart = 18.dp, topEnd = 4.dp, bottomEnd = 18.dp, bottomStart = 18.dp)
 
 @Composable
-internal fun AiAssistantMessageRow(text: String, time: String?, modifier: Modifier = Modifier) {
+internal fun AiAssistantMessageRow(text: String, time: String?, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         Image(
             painter = painterResource(R.drawable.pippi_face),
@@ -49,7 +50,7 @@ internal fun AiAssistantMessageRow(text: String, time: String?, modifier: Modifi
         )
         Spacer(Modifier.width(8.dp))
         Row(verticalAlignment = Alignment.Bottom) {
-            BubbleText(text = text, color = AiAssistantBubble, shape = AiAssistantBubbleShape)
+            BubbleText(text = text, color = AiAssistantBubble, shape = AiAssistantBubbleShape, onClick = onClick)
             if (time != null) {
                 Spacer(Modifier.width(4.dp))
                 TimeLabel(time)
@@ -105,14 +106,21 @@ internal fun RoundLabel(text: String, background: Color, fontSize: TextUnit, pad
 }
 
 @Composable
-private fun BubbleText(text: String, color: Color, shape: RoundedCornerShape) {
+private fun BubbleText(text: String, color: Color, shape: RoundedCornerShape, onClick: (() -> Unit)? = null) {
+    val clickModifier = if (onClick != null) {
+        Modifier.clickable(onClickLabel = stringResource(R.string.speak_again), onClick = onClick)
+    } else {
+        Modifier
+    }
     Text(
         text = text,
         color = BubbleText,
         fontSize = 16.sp,
         modifier = Modifier
             .widthIn(max = BubbleMaxWidth)
-            .background(color, shape)
+            .clip(shape)
+            .background(color)
+            .then(clickModifier)
             .padding(horizontal = 12.dp, vertical = 8.dp)
     )
 }

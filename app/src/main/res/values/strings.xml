@@ -11,6 +11,7 @@
     <string name="send">おくる</string>
     <string name="stop">とめる</string>
     <string name="resend">もういちど おくる</string>
+    <string name="speak_again">もういちど きく</string>
     <string name="waiting_reply">……</string>
     <string name="reply_failed_notice">いまは おはなし できないよ</string>
     <string name="retry_greeting">もういちど</string>
