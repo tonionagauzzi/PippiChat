@@ -25,12 +25,6 @@ class RoomChatRepositoryTest {
     private val time = Instant.parse("2026-12-16T01:00:00Z")
     private val openDatabases = mutableListOf<PippiChatDatabase>()
 
-    private fun openInMemory(): PippiChatDatabase =
-        Room.inMemoryDatabaseBuilder<PippiChatDatabase>(context).build().also { openDatabases += it }
-
-    private fun openFile(): PippiChatDatabase =
-        Room.databaseBuilder<PippiChatDatabase>(context, DATABASE_NAME).build().also { openDatabases += it }
-
     @After
     fun tearDown() {
         openDatabases.forEach { it.close() }
@@ -39,7 +33,7 @@ class RoomChatRepositoryTest {
 
     @Test
     fun addReturnsTheStoredMessageWithDistinctIds() = runTest {
-        val repository = RoomChatRepository(openInMemory().chatMessageDao())
+        val repository = RoomChatRepository(openInMemory(context, openDatabases).chatMessageDao())
 
         val first = repository.add(Sender.USER, "こんにちは", time)
         val second = repository.add(Sender.AI_ASSISTANT, "やっほー", time.plusSeconds(1))
@@ -51,7 +45,7 @@ class RoomChatRepositoryTest {
 
     @Test
     fun messagesAreOrderedBySentTime() = runTest {
-        val repository = RoomChatRepository(openInMemory().chatMessageDao())
+        val repository = RoomChatRepository(openInMemory(context, openDatabases).chatMessageDao())
 
         repository.add(Sender.USER, "あと", time.plusSeconds(60))
         repository.add(Sender.AI_ASSISTANT, "さき", time)
@@ -61,7 +55,7 @@ class RoomChatRepositoryTest {
 
     @Test
     fun markFailedSetsTheMark() = runTest {
-        val repository = RoomChatRepository(openInMemory().chatMessageDao())
+        val repository = RoomChatRepository(openInMemory(context, openDatabases).chatMessageDao())
         val first = repository.add(Sender.USER, "あ", time)
         val second = repository.add(Sender.USER, "い", time)
 
@@ -72,7 +66,7 @@ class RoomChatRepositoryTest {
 
     @Test
     fun deleteRemovesTheMessage() = runTest {
-        val repository = RoomChatRepository(openInMemory().chatMessageDao())
+        val repository = RoomChatRepository(openInMemory(context, openDatabases).chatMessageDao())
         val first = repository.add(Sender.AI_ASSISTANT, "やっほー", time)
         val second = repository.add(Sender.USER, "あ", time)
 
@@ -83,7 +77,7 @@ class RoomChatRepositoryTest {
 
     @Test
     fun deleteAllRemovesEveryMessage() = runTest {
-        val repository = RoomChatRepository(openInMemory().chatMessageDao())
+        val repository = RoomChatRepository(openInMemory(context, openDatabases).chatMessageDao())
         repository.add(Sender.AI_ASSISTANT, "やっほー", time)
         repository.add(Sender.USER, "あ", time)
 
@@ -94,7 +88,7 @@ class RoomChatRepositoryTest {
 
     @Test
     fun messagesRemainAfterReopeningTheDatabase() = runTest {
-        val firstDatabase = openFile()
+        val firstDatabase = openFile(context, openDatabases)
         val before = RoomChatRepository(firstDatabase.chatMessageDao())
         val greeting = before.add(Sender.AI_ASSISTANT, "やっほー", time)
         val failed = before.add(Sender.USER, "こんにちは", time.plusSeconds(1))
@@ -102,14 +96,14 @@ class RoomChatRepositoryTest {
         firstDatabase.close()
         openDatabases -= firstDatabase
 
-        val after = RoomChatRepository(openFile().chatMessageDao())
+        val after = RoomChatRepository(openFile(context, openDatabases).chatMessageDao())
 
         assertEquals(listOf(greeting, failed.copy(failed = true)), after.messages.first())
     }
 
     @Test
     fun messagesEmitAfterEveryChange() = runTest {
-        val repository = RoomChatRepository(openInMemory().chatMessageDao())
+        val repository = RoomChatRepository(openInMemory(context, openDatabases).chatMessageDao())
         val emissions = Channel<List<ChatMessage>>(Channel.UNLIMITED)
         backgroundScope.launch { repository.messages.collect { emissions.send(it) } }
         assertTrue(emissions.receive().isEmpty())
@@ -126,8 +120,12 @@ class RoomChatRepositoryTest {
         repository.deleteAll()
         assertTrue(emissions.receive().isEmpty())
     }
-
-    companion object {
-        private const val DATABASE_NAME = "room-chat-repository-test.db"
-    }
 }
+
+private const val DATABASE_NAME = "room-chat-repository-test.db"
+
+private fun openInMemory(context: Application, openDatabases: MutableList<PippiChatDatabase>): PippiChatDatabase =
+    Room.inMemoryDatabaseBuilder<PippiChatDatabase>(context).build().also { openDatabases += it }
+
+private fun openFile(context: Application, openDatabases: MutableList<PippiChatDatabase>): PippiChatDatabase =
+    Room.databaseBuilder<PippiChatDatabase>(context, DATABASE_NAME).build().also { openDatabases += it }

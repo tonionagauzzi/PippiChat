@@ -20,8 +20,6 @@ class ChatMessageDaoTest {
     private lateinit var database: PippiChatDatabase
     private lateinit var dao: ChatMessageDao
 
-    private val time = 1_797_000_000_000L
-
     @Before
     fun setUp() {
         database = Room.inMemoryDatabaseBuilder<PippiChatDatabase>(RuntimeEnvironment.getApplication()).build()
@@ -33,12 +31,9 @@ class ChatMessageDaoTest {
         database.close()
     }
 
-    private fun entity(text: String, sentAtEpochMilli: Long = time, sender: Sender = Sender.USER) =
-        ChatMessageEntity(sender = sender, text = text, sentAtEpochMilli = sentAtEpochMilli, failed = false)
-
     @Test
     fun observeAllReturnsMessagesInOrderOfSentTimeThenInsertion() = runTest {
-        dao.insert(entity("あと", sentAtEpochMilli = time + 1))
+        dao.insert(entity("あと", sentAtEpochMilli = TIME + 1))
         dao.insert(entity("さき1"))
         dao.insert(entity("さき2"))
 
@@ -52,7 +47,7 @@ class ChatMessageDaoTest {
         val stored = dao.observeAll().first().single()
         assertEquals(id, stored.id)
         assertEquals(Sender.AI_ASSISTANT, stored.sender)
-        assertEquals(time, stored.sentAtEpochMilli)
+        assertEquals(TIME, stored.sentAtEpochMilli)
     }
 
     @Test
@@ -102,3 +97,8 @@ class ChatMessageDaoTest {
         assertTrue(emissions.receive().isEmpty())
     }
 }
+
+private const val TIME = 1_797_000_000_000L
+
+private fun entity(text: String, sentAtEpochMilli: Long = TIME, sender: Sender = Sender.USER) =
+    ChatMessageEntity(sender = sender, text = text, sentAtEpochMilli = sentAtEpochMilli, failed = false)

@@ -143,23 +143,23 @@ class SettingsViewModelTest {
 
         assertEquals("ほぞんずみ", viewModel.uiState.value.draft)
     }
+}
 
-    private class SlowSystemPromptRepository : SystemPromptRepository {
-        private val delegate = InMemorySystemPromptRepository()
-        private val gate = CompletableDeferred<Unit>()
-        var saveCount = 0
-            private set
+private class SlowSystemPromptRepository : SystemPromptRepository {
+    private val delegate = InMemorySystemPromptRepository()
+    private val gate = CompletableDeferred<Unit>()
+    var saveCount = 0
+        private set
 
-        override val systemPrompt: Flow<String> = delegate.systemPrompt
+    override val systemPrompt: Flow<String> = delegate.systemPrompt
 
-        override suspend fun save(prompt: String) {
-            saveCount++
-            gate.await()
-            delegate.save(prompt)
-        }
+    override suspend fun save(prompt: String) {
+        saveCount++
+        gate.await()
+        delegate.save(prompt)
+    }
 
-        fun finishSaving() {
-            gate.complete(Unit)
-        }
+    fun finishSaving() {
+        gate.complete(Unit)
     }
 }

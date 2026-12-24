@@ -15,22 +15,16 @@ class DataStoreSystemPromptRepositoryTest {
     @get:Rule
     val temporaryFolder = TemporaryFolder()
 
-    private fun TestScope.createRepository(): DataStoreSystemPromptRepository {
-        val file = File(temporaryFolder.root, "settings.preferences_pb")
-        val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope, produceFile = { file })
-        return DataStoreSystemPromptRepository(dataStore)
-    }
-
     @Test
     fun defaultPromptIsUsedBeforeSaving() = runTest {
-        val repository = createRepository()
+        val repository = createRepository(temporaryFolder.root)
 
         assertEquals(DEFAULT_SYSTEM_PROMPT, repository.systemPrompt.first())
     }
 
     @Test
     fun savedPromptCanBeReadBack() = runTest {
-        val repository = createRepository()
+        val repository = createRepository(temporaryFolder.root)
 
         repository.save("あたらしい プロンプト")
 
@@ -39,11 +33,17 @@ class DataStoreSystemPromptRepositoryTest {
 
     @Test
     fun laterSaveReplacesEarlierOne() = runTest {
-        val repository = createRepository()
+        val repository = createRepository(temporaryFolder.root)
 
         repository.save("いちばんめ")
         repository.save("にばんめ")
 
         assertEquals("にばんめ", repository.systemPrompt.first())
     }
+}
+
+private fun TestScope.createRepository(folder: File): DataStoreSystemPromptRepository {
+    val file = File(folder, "settings.preferences_pb")
+    val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope, produceFile = { file })
+    return DataStoreSystemPromptRepository(dataStore)
 }

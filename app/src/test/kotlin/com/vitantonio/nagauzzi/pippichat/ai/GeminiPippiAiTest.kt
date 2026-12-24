@@ -22,47 +22,6 @@ import java.io.IOException
 import java.time.Instant
 
 class GeminiPippiAiTest {
-    private class RecordingGeminiClient(
-        private val generate: () -> GenerateContentResponse,
-    ) : GeminiClient {
-        var systemPrompt: String? = null
-        var contents: List<Content> = emptyList()
-
-        override suspend fun generate(systemPrompt: String, contents: List<Content>): GenerateContentResponse {
-            this.systemPrompt = systemPrompt
-            this.contents = contents
-            return generate()
-        }
-    }
-
-    // SDK の応答、候補、例外はコンストラクターが internal なので、リフレクションで作る
-    @OptIn(PublicPreviewAPI::class)
-    private fun response(text: String?, finishReason: FinishReason? = FinishReason.STOP): GenerateContentResponse {
-        val candidate = Candidate::class.java.declaredConstructors
-            .single { it.parameterCount == 7 }
-            .newInstance(content("model") { if (text != null) text(text) }, emptyList<Any>(), null, finishReason, null, null, null)
-        return GenerateContentResponse::class.java.declaredConstructors
-            .single { it.parameterCount == 5 }
-            .newInstance(listOf(candidate), InferenceSource.IN_CLOUD, null, null, null) as GenerateContentResponse
-    }
-
-    private fun promptBlocked(): PromptBlockedException =
-        PromptBlockedException::class.java
-            .getConstructor(String::class.java, Throwable::class.java)
-            .newInstance("blocked", null)
-
-    private fun responseStopped(response: GenerateContentResponse): ResponseStoppedException =
-        ResponseStoppedException::class.java
-            .getConstructor(GenerateContentResponse::class.java, Throwable::class.java)
-            .newInstance(response, null)
-
-    private fun message(id: Long, sender: Sender, text: String) = ChatMessage(id, sender, text, Instant.EPOCH)
-
-    private fun Content.texts() = parts.filterIsInstance<TextPart>().map { it.text }
-
-    private suspend fun replyWith(generate: () -> GenerateContentResponse): AiResult =
-        GeminiPippiAi(RecordingGeminiClient(generate)).reply("プロンプト", emptyList())
-
     @Test
     fun passesSystemPromptAndAsksForGreetingWhenHistoryIsEmpty() = runTest {
         val client = RecordingGeminiClient { response("やっほー") }
@@ -166,5 +125,46 @@ class GeminiPippiAiTest {
         val thrown = runCatching { replyWith { throw CancellationException("cancelled") } }.exceptionOrNull()
 
         assertTrue(thrown is CancellationException)
+    }
+}
+
+// SDK の応答、候補、例外はコンストラクターが internal なので、リフレクションで作る
+@OptIn(PublicPreviewAPI::class)
+private fun response(text: String?, finishReason: FinishReason? = FinishReason.STOP): GenerateContentResponse {
+    val candidate = Candidate::class.java.declaredConstructors
+        .single { it.parameterCount == 7 }
+        .newInstance(content("model") { if (text != null) text(text) }, emptyList<Any>(), null, finishReason, null, null, null)
+    return GenerateContentResponse::class.java.declaredConstructors
+        .single { it.parameterCount == 5 }
+        .newInstance(listOf(candidate), InferenceSource.IN_CLOUD, null, null, null) as GenerateContentResponse
+}
+
+private fun promptBlocked(): PromptBlockedException =
+    PromptBlockedException::class.java
+        .getConstructor(String::class.java, Throwable::class.java)
+        .newInstance("blocked", null)
+
+private fun responseStopped(response: GenerateContentResponse): ResponseStoppedException =
+    ResponseStoppedException::class.java
+        .getConstructor(GenerateContentResponse::class.java, Throwable::class.java)
+        .newInstance(response, null)
+
+private fun message(id: Long, sender: Sender, text: String) = ChatMessage(id, sender, text, Instant.EPOCH)
+
+private fun Content.texts() = parts.filterIsInstance<TextPart>().map { it.text }
+
+private suspend fun replyWith(generate: () -> GenerateContentResponse): AiResult =
+    GeminiPippiAi(RecordingGeminiClient(generate)).reply("プロンプト", emptyList())
+
+private class RecordingGeminiClient(
+    private val generate: () -> GenerateContentResponse,
+) : GeminiClient {
+    var systemPrompt: String? = null
+    var contents: List<Content> = emptyList()
+
+    override suspend fun generate(systemPrompt: String, contents: List<Content>): GenerateContentResponse {
+        this.systemPrompt = systemPrompt
+        this.contents = contents
+        return generate()
     }
 }
