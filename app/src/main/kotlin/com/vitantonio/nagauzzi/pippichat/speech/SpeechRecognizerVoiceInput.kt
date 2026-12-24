@@ -7,7 +7,6 @@ import android.os.SystemClock
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
@@ -38,121 +37,23 @@ internal class SpeechRecognizerVoiceInput(
 
     private inner class ListeningSession(
         private val output: ProducerScope<String>,
-    ) : RecognitionListener {
+    ) {
         private var isOnDevice = canUseOnDevice
-        private var recognizer = createRecognizer()
-        private var retryJob: Job? = null
+        private var recognizer: SpeechRecognizer? = null
         private var failureCount = 0
         private var startedAt = 0L
         private var finishedText = ""
         private var partialText = ""
 
         fun start() {
-            startedAt = SystemClock.elapsedRealtime()
-            recognizer.startListening(createRecognizerIntent())
+            destroy()
+            recognizer = createRecognizer()
+            startRound()
         }
 
         fun destroy() {
-            recognizer.destroy()
-        }
-
-        override fun onPartialResults(partialResults: Bundle?) {
-            val text = partialResults.bestText()
-            if (text.isEmpty()) return
-            partialText = text
-            failureCount = 0
-            output.trySend(finishedText + partialText)
-        }
-
-        override fun onSegmentResults(segmentResults: Bundle) {
-            finishText(segmentResults.bestText())
-        }
-
-        override fun onEndOfSegmentedSession() {
-            finishText()
-            startAgain()
-        }
-
-        override fun onResults(results: Bundle?) {
-            finishText(results.bestText())
-            startAgain()
-        }
-
-        override fun onError(error: Int) {
-            finishText()
-            when (error) {
-                SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> startAgain()
-                SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> output.close()
-                SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> {
-                    if (isOnDevice) canUseOnDevice = false
-                    switchToDefault()
-                }
-                SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> {
-                    if (isOnDevice) recognizer.triggerModelDownload(createRecognizerIntent())
-                    switchToDefault()
-                }
-                else -> retryLater()
-            }
-        }
-
-        override fun onReadyForSpeech(params: Bundle?) = Unit
-
-        override fun onBeginningOfSpeech() = Unit
-
-        override fun onRmsChanged(rmsdB: Float) = Unit
-
-        override fun onBufferReceived(buffer: ByteArray?) = Unit
-
-        override fun onEndOfSpeech() = Unit
-
-        override fun onEvent(eventType: Int, params: Bundle?) = Unit
-
-        // 確定した文が届かないまま終わることがあり、途中経過を捨てると、画面に出ていた文が消えてしまう
-        private fun finishText(text: String = "") {
-            finishedText += text.ifEmpty { partialText }
-            partialText = ""
-            if (text.isNotEmpty()) {
-                failureCount = 0
-                output.trySend(finishedText)
-            }
-        }
-
-        private fun startAgain() {
-            // 始めてすぐ終わることが続くときに待たずに始め直すと、空回りになる
-            if (SystemClock.elapsedRealtime() - startedAt < MIN_ROUND_MILLIS) {
-                retryLater()
-            } else {
-                failureCount = 0
-                start()
-            }
-        }
-
-        private fun retryLater() {
-            // 1 回の失敗でエラーが続けて届くことがある
-            if (retryJob?.isActive == true) return
-            failureCount++
-            if (failureCount > MAX_RETRY_COUNT) {
-                output.close()
-                return
-            }
-            // 認識サービスとの接続が切れていると、同じ SpeechRecognizer では始め直せない
-            recognizer.destroy()
-            retryJob = output.launch {
-                delay(RETRY_DELAY)
-                recognizer = createRecognizer()
-                start()
-            }
-        }
-
-        private fun switchToDefault() {
-            if (!isOnDevice || !isDefaultAvailable) {
-                output.close()
-                return
-            }
-            isOnDevice = false
-            recognizer.destroy()
-            recognizer = createRecognizer()
-            start()
+            recognizer?.destroy()
+            recognizer = null
         }
 
         private fun createRecognizer(): SpeechRecognizer {
@@ -161,8 +62,125 @@ internal class SpeechRecognizerVoiceInput(
             } else {
                 SpeechRecognizer.createSpeechRecognizer(context)
             }
-            recognizer.setRecognitionListener(this)
+            recognizer.setRecognitionListener(RecognizerListener(recognizer))
             return recognizer
+        }
+
+        private fun startRound() {
+            startedAt = SystemClock.elapsedRealtime()
+            recognizer?.startListening(createRecognizerIntent())
+        }
+
+        private fun startAgain() {
+            // 始めてすぐ終わることが続くときに待たずに始め直すと、空回りになる
+            if (SystemClock.elapsedRealtime() - startedAt < MIN_ROUND_MILLIS) {
+                retryLater()
+            } else {
+                failureCount = 0
+                startRound()
+            }
+        }
+
+        private fun retryLater() {
+            failureCount++
+            if (failureCount > MAX_RETRY_COUNT) {
+                output.close()
+                return
+            }
+            // 1 回の失敗でエラーが続けて届くことがあるので、待つ前に捨てて、やり直しが重ならないようにする
+            destroy()
+            output.launch {
+                delay(RETRY_DELAY)
+                // 認識サービスとの接続が切れていると、同じ SpeechRecognizer では始め直せない
+                start()
+            }
+        }
+
+        private fun switchToDefault(error: Int) {
+            if (!isOnDevice) {
+                output.close()
+                return
+            }
+            if (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED) {
+                canUseOnDevice = false
+            } else {
+                recognizer?.triggerModelDownload(createRecognizerIntent())
+            }
+            if (!isDefaultAvailable) {
+                output.close()
+                return
+            }
+            isOnDevice = false
+            start()
+        }
+
+        // 確定した文が届かないまま終わることがあり、途中経過を捨てると、画面に出ていた文が消えてしまう
+        private fun finishText(text: String = "") {
+            finishedText += text.ifEmpty { partialText }
+            partialText = ""
+            if (text.isNotEmpty()) sendText()
+        }
+
+        private fun sendText() {
+            failureCount = 0
+            output.trySend(finishedText + partialText)
+        }
+
+        private inner class RecognizerListener(
+            private val source: SpeechRecognizer,
+        ) : RecognitionListener {
+            // destroy() はメッセージを積むだけなので、先に積まれていた通知は、捨てた後にも届く
+            private val isDiscarded get() = source !== recognizer
+
+            override fun onPartialResults(partialResults: Bundle?) {
+                if (isDiscarded) return
+                val text = partialResults.bestText()
+                if (text.isEmpty()) return
+                partialText = text
+                sendText()
+            }
+
+            override fun onSegmentResults(segmentResults: Bundle) {
+                if (isDiscarded) return
+                finishText(segmentResults.bestText())
+            }
+
+            override fun onEndOfSegmentedSession() {
+                if (isDiscarded) return
+                finishText()
+                startAgain()
+            }
+
+            override fun onResults(results: Bundle?) {
+                if (isDiscarded) return
+                finishText(results.bestText())
+                startAgain()
+            }
+
+            override fun onError(error: Int) {
+                if (isDiscarded) return
+                finishText()
+                when (error) {
+                    SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> startAgain()
+                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> output.close()
+                    SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+                    SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE,
+                    -> switchToDefault(error)
+                    else -> retryLater()
+                }
+            }
+
+            override fun onReadyForSpeech(params: Bundle?) = Unit
+
+            override fun onBeginningOfSpeech() = Unit
+
+            override fun onRmsChanged(rmsdB: Float) = Unit
+
+            override fun onBufferReceived(buffer: ByteArray?) = Unit
+
+            override fun onEndOfSpeech() = Unit
+
+            override fun onEvent(eventType: Int, params: Bundle?) = Unit
         }
     }
 

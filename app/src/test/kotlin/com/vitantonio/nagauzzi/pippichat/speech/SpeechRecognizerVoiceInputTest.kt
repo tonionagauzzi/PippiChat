@@ -262,6 +262,46 @@ class SpeechRecognizerVoiceInputTest {
     }
 
     @Test
+    fun `通常の認識器に替わったとき、捨てた認識器から遅れて通知が届いても、無視して聞き取りが続く`() {
+        // Given
+        installRecognitionService()
+        val listening = startListening()
+        val discardedRecognizer = lastRecognizer()
+        discardedRecognizer.triggerOnError(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED)
+        val recognizer = lastRecognizer()
+
+        // When
+        discardedRecognizer.triggerOnPartialResults(resultsOf("公園"))
+        discardedRecognizer.triggerOnError(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED)
+
+        // Then
+        assertEquals(emptyList<String>(), listening.texts)
+        assertSame(recognizer, lastRecognizer())
+        assertFalse(recognizer.isDestroyed)
+        assertTrue(listening.job.isActive)
+    }
+
+    @Test
+    fun `始め直しを待っているとき、捨てた認識器から遅れて通知が届いても、その認識器では始め直さない`() {
+        // Given
+        val listening = startListening()
+        val discardedRecognizer = lastRecognizer()
+        val firstIntent = lastIntent()
+        waitFor(ROUND)
+        discardedRecognizer.triggerOnError(SpeechRecognizer.ERROR_SERVER_DISCONNECTED)
+
+        // When
+        discardedRecognizer.triggerOnResults(resultsOf("公園"))
+
+        // Then
+        assertEquals(emptyList<String>(), listening.texts)
+        assertSame(firstIntent, discardedRecognizer.lastRecognizerIntent)
+        waitFor(RETRY_WAIT)
+        assertNotSame(discardedRecognizer, lastRecognizer())
+        assertTrue(listening.job.isActive)
+    }
+
+    @Test
     fun `始めた直後に終わることが続いたとき、5回始め直しても直らなければ聞き取りを終える`() {
         // Given
         val listening = startListening()
