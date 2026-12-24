@@ -23,7 +23,7 @@ import java.time.Instant
 
 class GeminiPippiAiTest {
     @Test
-    fun `履歴が空のとき返事を求めればプロンプトとあいさつの指示が送られる`() = runTest {
+    fun `履歴が空のとき、返事を求めればプロンプトとあいさつの指示が送られる`() = runTest {
         // Given
         val client = RecordingGeminiClient { response("やっほー") }
 
@@ -37,7 +37,7 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun `利用者とAIの発言があるとき返事を求めれば送り手に応じた役割で送られる`() = runTest {
+    fun `利用者とAIの発言があるとき、返事を求めれば送り手に応じた役割で送られる`() = runTest {
         // Given
         val client = RecordingGeminiClient { response("うん") }
         val history = listOf(
@@ -55,7 +55,7 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun `履歴がAIの発言から始まるとき返事を求めれば先頭にあいさつの指示が補われる`() = runTest {
+    fun `履歴がAIの発言から始まるとき、返事を求めれば先頭にあいさつの指示が補われる`() = runTest {
         // Given
         val client = RecordingGeminiClient { response("いいね") }
         val history = listOf(
@@ -73,7 +73,7 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun `利用者の発言が続くとき返事を求めれば1つの発言にまとめて送られる`() = runTest {
+    fun `利用者の発言が続くとき、返事を求めれば1つの発言にまとめて送られる`() = runTest {
         // Given
         val client = RecordingGeminiClient { response("そうなんだ") }
         val history = listOf(
@@ -91,7 +91,7 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun `返事の末尾に改行があるとき返事を求めれば改行を除いた文で成功になる`() = runTest {
+    fun `返事の末尾に改行があるとき、返事を求めれば改行を除いた文で成功になる`() = runTest {
         // When
         val result = replyWith { response("やっほー！\n") }
 
@@ -100,7 +100,7 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun `返事が空白だけのとき返事を求めれば失敗になる`() = runTest {
+    fun `返事が空白だけのとき、返事を求めれば失敗になる`() = runTest {
         // When
         val result = replyWith { response(" ") }
 
@@ -109,7 +109,7 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun `返事に文がないとき返事を求めれば失敗になる`() = runTest {
+    fun `返事に文がないとき、返事を求めれば失敗になる`() = runTest {
         // When
         val result = replyWith { response(null) }
 
@@ -118,7 +118,7 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun `安全性を理由に終わった応答が届くとき返事を求めればブロックになる`() = runTest {
+    fun `安全性を理由に終わった応答が届くとき、返事を求めればブロックになる`() = runTest {
         // When
         val result = replyWith { response("", FinishReason.SAFETY) }
 
@@ -127,7 +127,7 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun `プロンプトを拒否する例外が起きるとき返事を求めればブロックになる`() = runTest {
+    fun `プロンプトを拒否する例外が起きるとき、返事を求めればブロックになる`() = runTest {
         // When
         val result = replyWith { throw promptBlocked() }
 
@@ -136,7 +136,7 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun `安全性を理由に応答が止まる例外が起きるとき返事を求めればブロックになる`() = runTest {
+    fun `安全性を理由に応答が止まる例外が起きるとき、返事を求めればブロックになる`() = runTest {
         // Given
         val stopped = responseStopped(response("", FinishReason.SAFETY))
 
@@ -148,7 +148,7 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun `安全性以外の理由で応答が止まる例外が起きるとき返事を求めれば失敗になる`() = runTest {
+    fun `安全性以外の理由で応答が止まる例外が起きるとき、返事を求めれば失敗になる`() = runTest {
         // Given
         val stopped = responseStopped(response("やっ", FinishReason.MAX_TOKENS))
 
@@ -160,7 +160,7 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun `通信に失敗するとき返事を求めれば失敗になる`() = runTest {
+    fun `通信に失敗するとき、返事を求めれば失敗になる`() = runTest {
         // When
         val result = replyWith { throw IOException("offline") }
 

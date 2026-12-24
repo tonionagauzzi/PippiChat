@@ -60,7 +60,7 @@ class RoomChatRepositoryTest {
     }
 
     @Test
-    fun `履歴が2件あるとき片方に失敗の印を付ければもう片方は変わらない`() = runTest {
+    fun `履歴が2件あるとき、片方に失敗の印を付ければもう片方は変わらない`() = runTest {
         // Given
         val repository = RoomChatRepository(openInMemory(context, openDatabases).chatMessageDao())
         val first = repository.add(Sender.USER, "あ", time)
@@ -74,7 +74,7 @@ class RoomChatRepositoryTest {
     }
 
     @Test
-    fun `履歴が2件あるとき片方を削除すればもう片方だけが残る`() = runTest {
+    fun `履歴が2件あるとき、片方を削除すればもう片方だけが残る`() = runTest {
         // Given
         val repository = RoomChatRepository(openInMemory(context, openDatabases).chatMessageDao())
         val first = repository.add(Sender.AI_ASSISTANT, "やっほー", time)
@@ -88,7 +88,7 @@ class RoomChatRepositoryTest {
     }
 
     @Test
-    fun `履歴が2件あるとき全件を削除すれば履歴が空になる`() = runTest {
+    fun `履歴が2件あるとき、全件を削除すれば履歴が空になる`() = runTest {
         // Given
         val repository = RoomChatRepository(openInMemory(context, openDatabases).chatMessageDao())
         repository.add(Sender.AI_ASSISTANT, "やっほー", time)
@@ -102,7 +102,7 @@ class RoomChatRepositoryTest {
     }
 
     @Test
-    fun `ファイルに履歴を保存したときデータベースを開き直しても履歴と失敗の印が残る`() = runTest {
+    fun `ファイルに履歴を保存したとき、データベースを開き直しても履歴と失敗の印が残る`() = runTest {
         // Given
         val firstDatabase = openFile(context, openDatabases)
         val before = RoomChatRepository(firstDatabase.chatMessageDao())
@@ -120,7 +120,7 @@ class RoomChatRepositoryTest {
     }
 
     @Test
-    fun `履歴を購読しているとき追加や変更や全件の削除をすれば、そのたびに新しい履歴が届く`() = runTest {
+    fun `履歴を購読しているとき、追加や変更や全件の削除をすれば、そのたびに新しい履歴が届く`() = runTest {
         // Given
         val repository = RoomChatRepository(openInMemory(context, openDatabases).chatMessageDao())
         val emissions = Channel<List<ChatMessage>>(Channel.UNLIMITED)

@@ -16,7 +16,7 @@ class DataStoreSystemPromptRepositoryTest {
     val temporaryFolder = TemporaryFolder()
 
     @Test
-    fun `何も保存していないときプロンプトを読めば既定のプロンプトになる`() = runTest {
+    fun `何も保存していないとき、プロンプトを読めば既定のプロンプトになる`() = runTest {
         // Given
         val repository = createRepository(temporaryFolder.root)
 
@@ -40,7 +40,7 @@ class DataStoreSystemPromptRepositoryTest {
     }
 
     @Test
-    fun `保存済みのとき別のプロンプトを保存すれば新しい文に置き換わる`() = runTest {
+    fun `保存済みのとき、別のプロンプトを保存すれば新しい文に置き換わる`() = runTest {
         // Given
         val repository = createRepository(temporaryFolder.root)
         repository.save("いちばんめ")

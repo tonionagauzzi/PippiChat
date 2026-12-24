@@ -32,7 +32,7 @@ class ChatMessageDaoTest {
     }
 
     @Test
-    fun `送信時刻が前後するとき一覧を読めば時刻順に並び、同じ時刻なら追加順になる`() = runTest {
+    fun `送信時刻が前後するとき、一覧を読めば時刻順に並び、同じ時刻なら追加順になる`() = runTest {
         // Given
         dao.insert(entity("あと", sentAtEpochMilli = TIME + 1))
         dao.insert(entity("さき1"))
@@ -58,7 +58,7 @@ class ChatMessageDaoTest {
     }
 
     @Test
-    fun `メッセージが2件あるとき片方に失敗の印を付ければその1件だけに付く`() = runTest {
+    fun `メッセージが2件あるとき、片方に失敗の印を付ければその1件だけに付く`() = runTest {
         // Given
         val first = dao.insert(entity("あ"))
         val second = dao.insert(entity("い"))
@@ -72,7 +72,7 @@ class ChatMessageDaoTest {
     }
 
     @Test
-    fun `メッセージが2件あるとき片方を削除すればその1件だけが消える`() = runTest {
+    fun `メッセージが2件あるとき、片方を削除すればその1件だけが消える`() = runTest {
         // Given
         dao.insert(entity("あ"))
         val second = dao.insert(entity("い"))
@@ -85,7 +85,7 @@ class ChatMessageDaoTest {
     }
 
     @Test
-    fun `メッセージが2件あるとき全件を削除すれば一覧が空になる`() = runTest {
+    fun `メッセージが2件あるとき、全件を削除すれば一覧が空になる`() = runTest {
         // Given
         dao.insert(entity("あ"))
         dao.insert(entity("い"))
@@ -98,7 +98,7 @@ class ChatMessageDaoTest {
     }
 
     @Test
-    fun `一覧を購読しているとき追加や変更や削除をすれば、そのたびに新しい一覧が届く`() = runTest {
+    fun `一覧を購読しているとき、追加や変更や削除をすれば、そのたびに新しい一覧が届く`() = runTest {
         // Given
         val emissions = Channel<List<ChatMessageEntity>>(Channel.UNLIMITED)
         backgroundScope.launch { dao.observeAll().collect { emissions.send(it) } }

@@ -24,7 +24,7 @@ class SettingsViewModelTest {
     private val repository = InMemorySystemPromptRepository()
 
     @Test
-    fun `保存済みのプロンプトがあるとき設定を開けばその文が下書きになる`() = runTest {
+    fun `保存済みのプロンプトがあるとき、設定を開けばその文が下書きになる`() = runTest {
         // Given
         repository.save("ほぞんずみ")
 
@@ -41,7 +41,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `保存済みのプロンプトがないとき設定を開けば既定のプロンプトが下書きになる`() = runTest {
+    fun `保存済みのプロンプトがないとき、設定を開けば既定のプロンプトが下書きになる`() = runTest {
         // When
         val viewModel = SettingsViewModel(repository)
         runCurrent()
@@ -51,7 +51,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `設定を開いているとき下書きを書き換えても保存するまでプロンプトは変わらない`() = runTest {
+    fun `設定を開いているとき、下書きを書き換えても保存するまでプロンプトは変わらない`() = runTest {
         // Given
         val viewModel = SettingsViewModel(repository)
         runCurrent()
@@ -67,7 +67,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `下書きを書き換えたとき保存すればプロンプトが変わり保存済みの表示が出る`() = runTest {
+    fun `下書きを書き換えたとき、保存すればプロンプトが変わり保存済みの表示が出る`() = runTest {
         // Given
         val viewModel = SettingsViewModel(repository)
         runCurrent()
@@ -86,7 +86,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `保存済みの表示が出ているとき下書きを書き換えれば表示が消えて再び保存できる`() = runTest {
+    fun `保存済みの表示が出ているとき、下書きを書き換えれば表示が消えて再び保存できる`() = runTest {
         // Given
         val viewModel = SettingsViewModel(repository)
         runCurrent()
@@ -103,7 +103,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `下書きを書き換えたとき元の文に戻せば保存できなくなる`() = runTest {
+    fun `下書きを書き換えたとき、元の文に戻せば保存できなくなる`() = runTest {
         // Given
         val viewModel = SettingsViewModel(repository)
         runCurrent()
@@ -117,7 +117,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `下書きが空白だけのとき保存してもプロンプトは変わらない`() = runTest {
+    fun `下書きが空白だけのとき、保存してもプロンプトは変わらない`() = runTest {
         // Given
         val viewModel = SettingsViewModel(repository)
         runCurrent()
@@ -133,7 +133,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `保存中のときもう一度保存しても保存は1回だけになる`() = runTest {
+    fun `保存中のとき、もう一度保存しても保存は1回だけになる`() = runTest {
         // Given
         val slow = SlowSystemPromptRepository()
         val viewModel = SettingsViewModel(slow)
@@ -165,7 +165,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `設定の読み込みが終わっていないとき下書きを書き換えても無視される`() = runTest {
+    fun `設定の読み込みが終わっていないとき、下書きを書き換えても無視される`() = runTest {
         // Given
         repository.save("ほぞんずみ")
         val viewModel = SettingsViewModel(repository)

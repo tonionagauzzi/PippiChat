@@ -34,7 +34,7 @@ class ChatViewModelTest {
     private val systemPromptRepository = InMemorySystemPromptRepository()
 
     @Test
-    fun `最初のあいさつが済んでいるときメッセージを送れば吹き出しが増えて返事待ちになる`() = runTest {
+    fun `最初のあいさつが済んでいるとき、メッセージを送れば吹き出しが増えて返事待ちになる`() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting()
 
@@ -51,7 +51,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `返事待ちのときAIの返事が届けばAIの吹き出しが増えて返事待ちが終わる`() = runTest {
+    fun `返事待ちのとき、AIの返事が届けばAIの吹き出しが増えて返事待ちが終わる`() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting()
         sendText(viewModel, "こんにちは")
@@ -68,7 +68,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `入力が140文字を超えるとき送れば先頭の140文字だけが送られる`() = runTest {
+    fun `入力が140文字を超えるとき、送れば先頭の140文字だけが送られる`() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting()
 
@@ -93,7 +93,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `入力が空白だけのとき送っても吹き出しは増えず返事待ちにならない`() = runTest {
+    fun `入力が空白だけのとき、送っても吹き出しは増えず返事待ちにならない`() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting()
 
@@ -106,7 +106,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `返事待ちのとき次のメッセージを送っても送られず入力欄に残る`() = runTest {
+    fun `返事待ちのとき、次のメッセージを送っても送られず入力欄に残る`() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting()
         sendText(viewModel, "いち")
@@ -122,7 +122,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `返事待ちのとき停止すれば再送の印だけが付き、遅れて届いた返事は無視される`() = runTest {
+    fun `返事待ちのとき、停止すれば再送の印だけが付き、遅れて届いた返事は無視される`() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting()
         sendText(viewModel, "こんにちは")
@@ -147,7 +147,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `返事待ちのとき返事の取得に失敗すれば再送の印とお知らせが出る`() = runTest {
+    fun `返事待ちのとき、返事の取得に失敗すれば再送の印とお知らせが出る`() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting()
         sendText(viewModel, "こんにちは")
@@ -163,7 +163,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `返事の取得に失敗したとき再送して返事が届けば再送の印とお知らせが消える`() = runTest {
+    fun `返事の取得に失敗したとき、再送して返事が届けば再送の印とお知らせが消える`() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting()
         sendText(viewModel, "こんにちは")
@@ -196,7 +196,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `失敗のあとに会話が続いたとき再送すれば今の時刻で末尾に移る`() = runTest {
+    fun `失敗のあとに会話が続いたとき、再送すれば今の時刻で末尾に移る`() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting()
         sendText(viewModel, "いち")
@@ -218,7 +218,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `返事待ちのとき失敗したメッセージを再送しても何も変わらない`() = runTest {
+    fun `返事待ちのとき、失敗したメッセージを再送しても何も変わらない`() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting()
         sendText(viewModel, "いち")
@@ -237,7 +237,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `返事待ちのときブロックされれば吹き出しが消えて文が入力欄に戻りお知らせが出る`() = runTest {
+    fun `返事待ちのとき、ブロックされれば吹き出しが消えて文が入力欄に戻りお知らせが出る`() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting()
         sendText(viewModel, "わるいことば")
@@ -255,7 +255,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `履歴が空のとき画面を開けばAIに最初のあいさつを求める`() = runTest {
+    fun `履歴が空のとき、画面を開けばAIに最初のあいさつを求める`() = runTest {
         // When
         val viewModel = createViewModel()
         runCurrent()
@@ -275,7 +275,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `履歴があるとき画面を開いても最初のあいさつを求めない`() = runTest {
+    fun `履歴があるとき、画面を開いても最初のあいさつを求めない`() = runTest {
         // Given
         repository.add(Sender.AI_ASSISTANT, "やっほー", clock.now)
 
@@ -290,7 +290,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `最初のあいさつに失敗したとき再試行して返事が届けばお知らせと再試行の案内が消える`() = runTest {
+    fun `最初のあいさつに失敗したとき、再試行して返事が届けばお知らせと再試行の案内が消える`() = runTest {
         // Given/When
         val viewModel = createViewModelAfterFailedGreeting()
 
@@ -317,7 +317,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `最初のあいさつを待つときブロックされればお知らせと再試行の案内が出る`() = runTest {
+    fun `最初のあいさつを待つとき、ブロックされればお知らせと再試行の案内が出る`() = runTest {
         // Given
         val viewModel = createViewModel()
         runCurrent()
@@ -331,7 +331,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `最初のあいさつを待つとき停止すればお知らせは出ず再試行の案内だけが出る`() = runTest {
+    fun `最初のあいさつを待つとき、停止すればお知らせは出ず再試行の案内だけが出る`() = runTest {
         // Given
         val viewModel = createViewModel()
         runCurrent()
@@ -347,7 +347,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `最初のあいさつに失敗したとき自分から送ればお知らせと再試行の案内が消えて返事待ちになる`() = runTest {
+    fun `最初のあいさつに失敗したとき、自分から送ればお知らせと再試行の案内が消えて返事待ちになる`() = runTest {
         // Given
         val viewModel = createViewModelAfterFailedGreeting()
 
@@ -371,7 +371,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `履歴が20件を超えるときメッセージを送れば最新の20件だけがAIに渡される`() = runTest {
+    fun `履歴が20件を超えるとき、メッセージを送れば最新の20件だけがAIに渡される`() = runTest {
         // Given
         repeat(25) { repository.add(if (it % 2 == 0) Sender.AI_ASSISTANT else Sender.USER, "$it", clock.now) }
         val viewModel = createViewModel()
@@ -387,7 +387,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `時計の地域が東京のとき最初のあいさつが届けば東京の日付と時刻で表示される`() = runTest {
+    fun `時計の地域が東京のとき、最初のあいさつが届けば東京の日付と時刻で表示される`() = runTest {
         // Given
         clock.now = Instant.parse("2026-12-15T15:30:00Z")
 
@@ -406,7 +406,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `会話の途中でプロンプトを保存したときメッセージを送れば新しいプロンプトで返事を求める`() = runTest {
+    fun `会話の途中でプロンプトを保存したとき、メッセージを送れば新しいプロンプトで返事を求める`() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting()
         systemPromptRepository.save("あたらしい プロンプト")
@@ -419,7 +419,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `プロンプトを保存済みのとき画面を開けばそのプロンプトで最初のあいさつを求める`() = runTest {
+    fun `プロンプトを保存済みのとき、画面を開けばそのプロンプトで最初のあいさつを求める`() = runTest {
         // Given
         systemPromptRepository.save("あたらしい プロンプト")
 
@@ -432,7 +432,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `会話の履歴があるときプロンプトを保存しても履歴は残る`() = runTest {
+    fun `会話の履歴があるとき、プロンプトを保存しても履歴は残る`() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting()
         sendText(viewModel, "こんにちは")
@@ -447,7 +447,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `会話の履歴があるときリセットすれば履歴が消えて最初のあいさつからやり直しになる`() = runTest {
+    fun `会話の履歴があるとき、リセットすれば履歴が消えて最初のあいさつからやり直しになる`() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting()
         sendText(viewModel, "こんにちは")
@@ -471,7 +471,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `返事待ちのときリセットすれば遅れて届いた返事は履歴に入らない`() = runTest {
+    fun `返事待ちのとき、リセットすれば遅れて届いた返事は履歴に入らない`() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting()
         sendText(viewModel, "こんにちは")
@@ -491,7 +491,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `最初のあいさつに失敗したときリセットすればお知らせと再試行の案内が消えてあいさつを求め直す`() = runTest {
+    fun `最初のあいさつに失敗したとき、リセットすればお知らせと再試行の案内が消えてあいさつを求め直す`() = runTest {
         // Given
         val viewModel = createViewModelAfterFailedGreeting()
 
