@@ -32,7 +32,7 @@ class RoomChatRepositoryTest {
     }
 
     @Test
-    fun `履歴に2件を追加すれば別々のIDが付いた保存内容が返る`() = runTest {
+    fun `履歴に2件を追加すれば、別々のIDが付いた保存内容が返る`() = runTest {
         // Given
         val repository = RoomChatRepository(openInMemory(context, openDatabases).chatMessageDao())
 
@@ -47,7 +47,7 @@ class RoomChatRepositoryTest {
     }
 
     @Test
-    fun `送信時刻の遅いメッセージを先に追加しても履歴は時刻順に並ぶ`() = runTest {
+    fun `送信時刻の遅いメッセージを先に追加しても、履歴は時刻順に並ぶ`() = runTest {
         // Given
         val repository = RoomChatRepository(openInMemory(context, openDatabases).chatMessageDao())
 

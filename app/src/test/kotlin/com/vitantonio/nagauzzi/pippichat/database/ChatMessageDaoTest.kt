@@ -46,7 +46,7 @@ class ChatMessageDaoTest {
     }
 
     @Test
-    fun `メッセージを追加すれば付けられたIDが返り内容が保存される`() = runTest {
+    fun `メッセージを追加すれば、付けられたIDが返り内容が保存される`() = runTest {
         // When
         val id = dao.insert(entity("あ", sender = Sender.AI_ASSISTANT))
 

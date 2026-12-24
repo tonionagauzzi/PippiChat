@@ -28,7 +28,7 @@ class DataStoreSystemPromptRepositoryTest {
     }
 
     @Test
-    fun `プロンプトを保存すれば保存した文を読み出せる`() = runTest {
+    fun `プロンプトを保存すれば、保存した文を読み出せる`() = runTest {
         // Given
         val repository = createRepository(temporaryFolder.root)
 

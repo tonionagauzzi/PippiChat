@@ -169,7 +169,7 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun `返事を求めている間に取り消されれば失敗にせず取り消しの例外を投げる`() = runTest {
+    fun `返事を求めている間に取り消されれば、失敗にせず取り消しの例外を投げる`() = runTest {
         // When
         val thrown = runCatching { replyWith { throw CancellationException("cancelled") } }.exceptionOrNull()
 

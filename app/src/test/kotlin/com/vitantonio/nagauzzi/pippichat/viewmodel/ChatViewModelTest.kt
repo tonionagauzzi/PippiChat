@@ -80,7 +80,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `絵文字を141個入力すれば1個を1文字と数えて140個までになる`() = runTest {
+    fun `絵文字を141個入力すれば、1個を1文字と数えて140個までになる`() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting()
 
@@ -506,7 +506,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `ブロックされて履歴が空になっても最初のあいさつを求め直さない`() = runTest {
+    fun `ブロックされて履歴が空になっても、最初のあいさつを求め直さない`() = runTest {
         // Given
         val viewModel = createViewModelAfterFailedGreeting()
         sendText(viewModel, "わるいことば")
