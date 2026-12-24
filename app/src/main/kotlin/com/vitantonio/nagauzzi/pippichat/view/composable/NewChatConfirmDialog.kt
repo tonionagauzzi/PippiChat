@@ -2,7 +2,6 @@ package com.vitantonio.nagauzzi.pippichat.view.composable
 
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -16,14 +15,10 @@ internal fun NewChatConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) 
         title = { Text(stringResource(R.string.new_chat_confirm_title)) },
         text = { Text(stringResource(R.string.new_chat_confirm_message)) },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringResource(R.string.new_chat_confirm))
-            }
+            DialogTextButton(text = stringResource(R.string.new_chat_confirm), onClick = onConfirm)
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.new_chat_cancel))
-            }
+            DialogTextButton(text = stringResource(R.string.new_chat_cancel), onClick = onDismiss)
         }
     )
 }
