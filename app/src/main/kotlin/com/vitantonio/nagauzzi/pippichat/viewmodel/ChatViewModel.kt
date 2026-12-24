@@ -42,7 +42,7 @@ internal class ChatViewModel(
 
     private val local = MutableStateFlow(LocalState())
     private var requestJob: Job? = null
-    private var resetJob: Job? = null
+    private var newChatJob: Job? = null
 
     private val items = repository.messages.map { buildChatListItems(it, clock.zone) }
 
@@ -89,9 +89,9 @@ internal class ChatViewModel(
         requestGreeting()
     }
 
-    fun resetHistory() {
-        if (resetJob?.isActive == true) return
-        resetJob = viewModelScope.launch {
+    fun startNewChat() {
+        if (newChatJob?.isActive == true) return
+        newChatJob = viewModelScope.launch {
             requestJob?.cancelAndJoin()
             repository.deleteAll()
             local.update { it.copy(showsNotice = false, greetingFailed = false) }

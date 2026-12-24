@@ -469,15 +469,15 @@ class ChatViewModelTest {
     }
 
     @Test
-    @DisplayName("会話の履歴があるとき、リセットすれば履歴が消えて最初のあいさつからやり直しになる")
-    fun clearsHistoryAndRequestsGreetingAgainWhenReset() = runTest {
+    @DisplayName("会話の履歴があるとき、新しいチャットを始めれば履歴が消えて最初のあいさつからやり直しになる")
+    fun clearsHistoryAndRequestsGreetingAgainWhenNewChatStarts() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting(fakes)
         sendText(viewModel, "こんにちは")
         respond(fakes.ai, AiResult.Success("こんにちは！"))
 
         // When
-        viewModel.resetHistory()
+        viewModel.startNewChat()
         runCurrent()
 
         // Then
@@ -494,15 +494,15 @@ class ChatViewModelTest {
     }
 
     @Test
-    @DisplayName("返事待ちのとき、リセットすれば遅れて届いた返事は履歴に入らない")
-    fun ignoresLateReplyAfterReset() = runTest {
+    @DisplayName("返事待ちのとき、新しいチャットを始めれば遅れて届いた返事は履歴に入らない")
+    fun ignoresLateReplyAfterNewChatStarts() = runTest {
         // Given
         val viewModel = createViewModelAfterGreeting(fakes)
         sendText(viewModel, "こんにちは")
         val pending = fakes.aiCalls.last()
 
         // When
-        viewModel.resetHistory()
+        viewModel.startNewChat()
         runCurrent()
         pending.result.complete(AiResult.Success("おそい へんじ"))
         runCurrent()
@@ -515,13 +515,13 @@ class ChatViewModelTest {
     }
 
     @Test
-    @DisplayName("最初のあいさつに失敗したとき、リセットすればお知らせと再試行の案内が消えてあいさつを求め直す")
-    fun clearsNoticeAndRequestsGreetingAgainWhenResetAfterFailure() = runTest {
+    @DisplayName("最初のあいさつに失敗したとき、新しいチャットを始めればお知らせと再試行の案内が消えてあいさつを求め直す")
+    fun clearsNoticeAndRequestsGreetingAgainWhenNewChatStartsAfterFailure() = runTest {
         // Given
         val viewModel = createViewModelAfterFailedGreeting(fakes)
 
         // When
-        viewModel.resetHistory()
+        viewModel.startNewChat()
         runCurrent()
 
         // Then

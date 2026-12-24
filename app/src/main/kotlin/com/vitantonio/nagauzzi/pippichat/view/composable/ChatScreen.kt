@@ -45,7 +45,7 @@ internal fun ChatScreen(viewModel: ChatViewModel, onSettingsClick: () -> Unit) {
         onCancel = viewModel::cancel,
         onResend = viewModel::resend,
         onRetryGreeting = viewModel::retryGreeting,
-        onResetHistory = viewModel::resetHistory,
+        onStartNewChat = viewModel::startNewChat,
         onSettingsClick = onSettingsClick
     )
 }
@@ -58,7 +58,7 @@ private fun ChatContent(
     onCancel: () -> Unit,
     onResend: (Long) -> Unit,
     onRetryGreeting: () -> Unit,
-    onResetHistory: () -> Unit,
+    onStartNewChat: () -> Unit,
     onSettingsClick: () -> Unit,
 ) {
     var confirmsNewChat by rememberSaveable { mutableStateOf(false) }
@@ -108,7 +108,7 @@ private fun ChatContent(
         NewChatConfirmDialog(
             onConfirm = {
                 confirmsNewChat = false
-                onResetHistory()
+                onStartNewChat()
             },
             onDismiss = { confirmsNewChat = false }
         )
