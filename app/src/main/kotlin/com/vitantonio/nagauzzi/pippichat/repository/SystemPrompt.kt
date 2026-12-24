@@ -1,4 +1,4 @@
-package com.vitantonio.nagauzzi.pippichat.ai
+package com.vitantonio.nagauzzi.pippichat.repository
 
 internal const val DEFAULT_SYSTEM_PROMPT = """あなたは「ぴっぴ」という なまえの、やさしい ともだちです。
 あいては 5さいの にほんじんの こどもです。あいての ことは「ゆきちゃん」と よんでください。

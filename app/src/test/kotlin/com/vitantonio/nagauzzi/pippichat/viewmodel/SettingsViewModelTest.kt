@@ -1,6 +1,6 @@
 package com.vitantonio.nagauzzi.pippichat.viewmodel
 
-import com.vitantonio.nagauzzi.pippichat.ai.DEFAULT_SYSTEM_PROMPT
+import com.vitantonio.nagauzzi.pippichat.repository.DEFAULT_SYSTEM_PROMPT
 import com.vitantonio.nagauzzi.pippichat.repository.SystemPromptRepository
 import com.vitantonio.nagauzzi.pippichat.testing.InMemorySystemPromptRepository
 import com.vitantonio.nagauzzi.pippichat.testing.MainDispatcherExtension

@@ -29,7 +29,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitantonio.nagauzzi.pippichat.R
-import com.vitantonio.nagauzzi.pippichat.ai.DEFAULT_SYSTEM_PROMPT
+import com.vitantonio.nagauzzi.pippichat.repository.DEFAULT_SYSTEM_PROMPT
 import com.vitantonio.nagauzzi.pippichat.view.theme.PippiChatTheme
 import com.vitantonio.nagauzzi.pippichat.viewmodel.SettingsUiState
 import com.vitantonio.nagauzzi.pippichat.viewmodel.SettingsViewModel

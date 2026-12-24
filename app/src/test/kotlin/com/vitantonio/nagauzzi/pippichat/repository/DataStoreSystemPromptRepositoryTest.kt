@@ -1,7 +1,6 @@
 package com.vitantonio.nagauzzi.pippichat.repository
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import com.vitantonio.nagauzzi.pippichat.ai.DEFAULT_SYSTEM_PROMPT
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
