@@ -16,7 +16,7 @@ internal class GeminiPippiAi(
 ) : PippiAi {
     override suspend fun reply(systemPrompt: String, history: List<ChatMessage>): AiResult {
         val response = try {
-            client.generate(systemPrompt, history.toContents())
+            client.generate("$systemPrompt\n\n${ReplyFormat.INSTRUCTION}", history.toContents())
         } catch (e: CancellationException) {
             throw e
         } catch (_: PromptBlockedException) {
@@ -27,8 +27,7 @@ internal class GeminiPippiAi(
             return AiResult.Failure(Reason.OTHER)
         }
         if (response.isStoppedBySafety()) return AiResult.Failure(Reason.BLOCKED)
-        val text = response.text?.trim()
-        return if (text.isNullOrEmpty()) AiResult.Failure(Reason.OTHER) else AiResult.Success(text)
+        return response.text?.let(ReplyFormat::parse) ?: AiResult.Failure(Reason.OTHER)
     }
 
     private fun GenerateContentResponse.isStoppedBySafety(): Boolean =

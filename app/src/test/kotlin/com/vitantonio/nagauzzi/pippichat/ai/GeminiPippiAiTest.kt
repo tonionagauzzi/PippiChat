@@ -33,16 +33,16 @@ import java.util.stream.Stream
 
 class GeminiPippiAiTest {
     @Test
-    @DisplayName("履歴が空のとき、返事を求めればプロンプトとあいさつの指示が送られる")
-    fun sendsPromptAndGreetingInstructionWhenHistoryIsEmpty() = runTest {
+    @DisplayName("履歴が空のとき、返事を求めればプロンプトと返事の形の指示とあいさつの指示が送られる")
+    fun sendsPromptWithReplyFormatAndGreetingInstructionWhenHistoryIsEmpty() = runTest {
         // Given
-        val client = RecordingGeminiClient { response("やっほー") }
+        val client = RecordingGeminiClient { response(replyJson("やっほー", "やっほー")) }
 
         // When
         GeminiPippiAi(client).reply("プロンプト", emptyList())
 
         // Then
-        assertEquals("プロンプト", client.systemPrompt)
+        assertEquals("プロンプト\n\n${ReplyFormat.INSTRUCTION}", client.systemPrompt)
         assertEquals(listOf("user"), client.contents.map { it.role })
         assertEquals(listOf(GeminiPippiAi.GREETING_INSTRUCTION), client.contents.single().texts())
     }
@@ -51,7 +51,7 @@ class GeminiPippiAiTest {
     @DisplayName("利用者とAIの発言があるとき、返事を求めれば送り手に応じた役割で送られる")
     fun mapsSendersToRoles() = runTest {
         // Given
-        val client = RecordingGeminiClient { response("うん") }
+        val client = RecordingGeminiClient { response(replyJson("うん", "うん")) }
         val history = listOf(
             message(1, Sender.USER, "こんにちは"),
             message(2, Sender.AI_ASSISTANT, "やっほー"),
@@ -70,7 +70,7 @@ class GeminiPippiAiTest {
     @DisplayName("履歴がAIの発言から始まるとき、返事を求めれば先頭にあいさつの指示が補われる")
     fun prependsGreetingInstructionWhenHistoryStartsWithAi() = runTest {
         // Given
-        val client = RecordingGeminiClient { response("いいね") }
+        val client = RecordingGeminiClient { response(replyJson("いいね", "いいね")) }
         val history = listOf(
             message(1, Sender.AI_ASSISTANT, "なにして あそんだの？"),
             message(2, Sender.USER, "こうえん")
@@ -89,7 +89,7 @@ class GeminiPippiAiTest {
     @DisplayName("利用者の発言が続くとき、返事を求めれば1つの発言にまとめて送られる")
     fun mergesConsecutiveUserMessages() = runTest {
         // Given
-        val client = RecordingGeminiClient { response("そうなんだ") }
+        val client = RecordingGeminiClient { response(replyJson("そうなんだ", "そうなんだ")) }
         val history = listOf(
             message(1, Sender.AI_ASSISTANT, "やっほー"),
             message(2, Sender.USER, "ねえ").copy(failed = true),
@@ -105,13 +105,23 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    @DisplayName("返事の末尾に改行があるとき、返事を求めれば改行を除いた文で成功になる")
-    fun trimsTrailingNewlineFromReply() = runTest {
+    @DisplayName("2つの形の返事が届くとき、返事を求めれば読み上げ用と表示用の文で成功になる")
+    fun succeedsWithSpeechTextAndDisplayText() = runTest {
         // When
-        val result = replyWith { response("やっほー！\n") }
+        val result = replyWith { response(replyJson("公園で遊んだんだね！", "こうえんで あそんだんだね！")) }
 
         // Then
-        assertEquals(AiResult.Success("やっほー！"), result)
+        assertEquals(AiResult.Success(displayText = "こうえんで あそんだんだね！", speechText = "公園で遊んだんだね！"), result)
+    }
+
+    @Test
+    @DisplayName("2つの文の末尾に改行があるとき、返事を求めれば改行を除いた文で成功になる")
+    fun trimsTrailingNewlineFromReply() = runTest {
+        // When
+        val result = replyWith { response(replyJson("やあ！\\n", "やっほー！\\n")) }
+
+        // Then
+        assertEquals(AiResult.Success(displayText = "やっほー！", speechText = "やあ！"), result)
     }
 
     @ParameterizedTest(name = "{0}")
@@ -149,6 +159,14 @@ private class FailedReplies : ArgumentsProvider {
         val stopped = responseStopped(response("やっ", FinishReason.MAX_TOKENS))
         return Stream.of(
             replyCase("返事が空白だけのとき、返事を求めれば失敗になる") { response(" ") },
+            replyCase("返事がJSONでないとき、返事を求めれば失敗になる") { response("やっほー") },
+            replyCase("返事のJSONが途中で切れているとき、返事を求めれば失敗になる") { response("""{"speechText": "やあ""") },
+            replyCase("返事がJSONの配列のとき、返事を求めれば失敗になる") { response("""["やあ", "やっほー"]""") },
+            replyCase("読み上げ用の文が欠けているとき、返事を求めれば失敗になる") { response("""{"displayText": "やっほー"}""") },
+            replyCase("表示用の文が欠けているとき、返事を求めれば失敗になる") { response("""{"speechText": "やあ"}""") },
+            replyCase("読み上げ用の文が空白だけのとき、返事を求めれば失敗になる") { response(replyJson(" ", "やっほー")) },
+            replyCase("表示用の文が空のとき、返事を求めれば失敗になる") { response(replyJson("やあ", "")) },
+            replyCase("表示用の文がnullのとき、返事を求めれば失敗になる") { response("""{"speechText": "やあ", "displayText": null}""") },
             replyCase("返事に文がないとき、返事を求めれば失敗になる") { response(null) },
             replyCase("安全性以外の理由で応答が止まる例外が起きるとき、返事を求めれば失敗になる") { throw stopped },
             replyCase("通信に失敗するとき、返事を求めれば失敗になる") { throw IOException("offline") }
@@ -179,6 +197,9 @@ private fun response(text: String?, finishReason: FinishReason? = FinishReason.S
         .single { it.parameterCount == 5 }
         .newInstance(listOf(candidate), InferenceSource.IN_CLOUD, null, null, null) as GenerateContentResponse
 }
+
+private fun replyJson(speechText: String, displayText: String) =
+    """{"speechText": "$speechText", "displayText": "$displayText"}"""
 
 private fun promptBlocked(): PromptBlockedException =
     PromptBlockedException::class.java

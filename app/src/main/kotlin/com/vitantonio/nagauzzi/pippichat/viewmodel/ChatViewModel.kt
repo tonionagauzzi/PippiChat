@@ -111,7 +111,7 @@ internal class ChatViewModel(
                 throw e
             }
             when (result) {
-                is AiResult.Success -> addAiAssistantMessage(result.text)
+                is AiResult.Success -> addAiAssistantMessage(result.displayText)
                 is AiResult.Failure -> local.update { it.copy(greetingFailed = true, showsNotice = true) }
             }
         }
@@ -127,7 +127,7 @@ internal class ChatViewModel(
             throw e
         }
         when (result) {
-            is AiResult.Success -> addAiAssistantMessage(result.text)
+            is AiResult.Success -> addAiAssistantMessage(result.displayText)
             is AiResult.Failure -> when (result.reason) {
                 Reason.BLOCKED -> {
                     repository.delete(message.id)

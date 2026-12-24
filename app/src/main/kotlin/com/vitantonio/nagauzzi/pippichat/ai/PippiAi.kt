@@ -9,7 +9,8 @@ internal fun interface PippiAi {
 
 internal sealed interface AiResult {
     data class Success(
-        val text: String,
+        val displayText: String,
+        val speechText: String,
     ) : AiResult
 
     data class Failure(

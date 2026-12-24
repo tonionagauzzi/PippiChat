@@ -65,6 +65,7 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.ai)
     implementation(libs.firebase.appcheck.debug)
+    implementation(libs.kotlinx.serialization.json)
     ksp(libs.androidx.room3.compiler)
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)

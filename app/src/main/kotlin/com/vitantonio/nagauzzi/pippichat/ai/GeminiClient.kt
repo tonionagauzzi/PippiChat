@@ -27,6 +27,7 @@ internal class FirebaseGeminiClient : GeminiClient {
         cachedModel?.let { if (it.first == systemPrompt) return it.second }
         val model = Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
             modelName = MODEL_NAME,
+            generationConfig = ReplyFormat.generationConfig,
             safetySettings = SAFETY_SETTINGS,
             systemInstruction = content { text(systemPrompt) }
         )

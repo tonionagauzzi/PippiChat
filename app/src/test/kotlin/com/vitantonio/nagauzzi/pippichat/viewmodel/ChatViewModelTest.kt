@@ -55,7 +55,7 @@ class ChatViewModelTest {
         sendText(viewModel, "こんにちは")
 
         // When
-        respond(fakes.ai, AiResult.Success("こんにちは！"))
+        respond(fakes.ai, success("こんにちは！"))
 
         // Then
         val last = viewModel.bubbles().last()
@@ -143,7 +143,7 @@ class ChatViewModelTest {
         assertFalse(state.showsNotice)
 
         // When
-        respond(fakes.ai, AiResult.Success("おそい へんじ"))
+        respond(fakes.ai, success("おそい へんじ"))
 
         // Then
         assertEquals("こんにちは", viewModel.bubbles().last().text)
@@ -183,7 +183,7 @@ class ChatViewModelTest {
         assertTrue(viewModel.uiState.value.isWaitingReply)
 
         // When
-        respond(fakes.ai, AiResult.Success("こんにちは！"))
+        respond(fakes.ai, success("こんにちは！"))
 
         // Then
         val state = viewModel.uiState.value
@@ -209,7 +209,7 @@ class ChatViewModelTest {
         respond(fakes.ai, AiResult.Failure(Reason.OTHER))
         val failedId = viewModel.bubbles().last().id
         sendText(viewModel, "に")
-        respond(fakes.ai, AiResult.Success("にだね"))
+        respond(fakes.ai, success("にだね"))
         fakes.clock.now = fakes.clock.now.plusSeconds(120)
 
         // When
@@ -274,7 +274,7 @@ class ChatViewModelTest {
         assertEquals(DEFAULT_SYSTEM_PROMPT, fakes.aiCalls.single().systemPrompt)
 
         // When
-        respond(fakes.ai, AiResult.Success("やっほー"))
+        respond(fakes.ai, success("やっほー"))
 
         // Then
         assertEquals(Sender.AI_ASSISTANT, viewModel.bubbles().single().sender)
@@ -316,7 +316,7 @@ class ChatViewModelTest {
         assertFalse(viewModel.uiState.value.showsGreetingRetry)
 
         // When
-        respond(fakes.ai, AiResult.Success("やっほー"))
+        respond(fakes.ai, success("やっほー"))
 
         // Then
         val state = viewModel.uiState.value
@@ -449,7 +449,7 @@ class ChatViewModelTest {
         // Given
         val viewModel = createViewModelAfterGreeting(fakes)
         sendText(viewModel, "こんにちは")
-        respond(fakes.ai, AiResult.Success("こんにちは！"))
+        respond(fakes.ai, success("こんにちは！"))
 
         // When
         fakes.systemPromptRepository.save("あたらしい プロンプト")
@@ -465,7 +465,7 @@ class ChatViewModelTest {
         // Given
         val viewModel = createViewModelAfterGreeting(fakes)
         sendText(viewModel, "こんにちは")
-        respond(fakes.ai, AiResult.Success("こんにちは！"))
+        respond(fakes.ai, success("こんにちは！"))
 
         // When
         viewModel.startNewChat()
@@ -477,7 +477,7 @@ class ChatViewModelTest {
         assertEquals(emptyList<Any>(), fakes.aiCalls.last().history)
 
         // When
-        respond(fakes.ai, AiResult.Success("また あえたね"))
+        respond(fakes.ai, success("また あえたね"))
 
         // Then
         assertEquals(listOf("また あえたね"), viewModel.bubbles().map { it.text })
@@ -495,7 +495,7 @@ class ChatViewModelTest {
         // When
         viewModel.startNewChat()
         runCurrent()
-        pending.result.complete(AiResult.Success("おそい へんじ"))
+        pending.result.complete(success("おそい へんじ"))
         runCurrent()
 
         // Then
@@ -557,7 +557,7 @@ private fun TestScope.createViewModel(fakes: Fakes): ChatViewModel {
 
 private fun TestScope.createViewModelAfterGreeting(fakes: Fakes): ChatViewModel {
     val viewModel = createViewModel(fakes)
-    respond(fakes.ai, AiResult.Success("やっほー"))
+    respond(fakes.ai, success("やっほー"))
     return viewModel
 }
 
@@ -568,6 +568,8 @@ private fun TestScope.createViewModelAfterFailedGreeting(fakes: Fakes): ChatView
 }
 
 private fun ChatViewModel.bubbles() = uiState.value.items.filterIsInstance<ChatListItem.Bubble>()
+
+private fun success(displayText: String) = AiResult.Success(displayText = displayText, speechText = "$displayText（読み上げ用）")
 
 private fun TestScope.respond(ai: ScriptedPippiAi, result: AiResult) {
     ai.respond(result)
