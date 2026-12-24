@@ -5,10 +5,8 @@ import com.vitantonio.nagauzzi.pippichat.repository.SystemPromptRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-class InMemorySystemPromptRepository(
-    initial: String = DEFAULT_SYSTEM_PROMPT,
-) : SystemPromptRepository {
-    private val state = MutableStateFlow(initial)
+class InMemorySystemPromptRepository : SystemPromptRepository {
+    private val state = MutableStateFlow(DEFAULT_SYSTEM_PROMPT)
 
     override val systemPrompt: StateFlow<String> = state
 
