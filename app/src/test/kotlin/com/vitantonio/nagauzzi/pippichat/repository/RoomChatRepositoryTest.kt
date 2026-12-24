@@ -41,20 +41,20 @@ class RoomChatRepositoryTest {
     fun addReturnsTheStoredMessageWithDistinctIds() = runTest {
         val repository = RoomChatRepository(openInMemory().chatMessageDao())
 
-        val first = repository.add(Sender.CHILD, "こんにちは", time)
-        val second = repository.add(Sender.PIPPI, "やっほー", time.plusSeconds(1))
+        val first = repository.add(Sender.USER, "こんにちは", time)
+        val second = repository.add(Sender.AI_ASSISTANT, "やっほー", time.plusSeconds(1))
 
         assertEquals(listOf(first, second), repository.messages.first())
         assertNotEquals(first.id, second.id)
-        assertEquals(ChatMessage(first.id, Sender.CHILD, "こんにちは", time, failed = false), first)
+        assertEquals(ChatMessage(first.id, Sender.USER, "こんにちは", time, failed = false), first)
     }
 
     @Test
     fun messagesAreOrderedBySentTime() = runTest {
         val repository = RoomChatRepository(openInMemory().chatMessageDao())
 
-        repository.add(Sender.CHILD, "あと", time.plusSeconds(60))
-        repository.add(Sender.PIPPI, "さき", time)
+        repository.add(Sender.USER, "あと", time.plusSeconds(60))
+        repository.add(Sender.AI_ASSISTANT, "さき", time)
 
         assertEquals(listOf("さき", "あと"), repository.messages.first().map { it.text })
     }
@@ -62,8 +62,8 @@ class RoomChatRepositoryTest {
     @Test
     fun markFailedSetsTheMark() = runTest {
         val repository = RoomChatRepository(openInMemory().chatMessageDao())
-        val first = repository.add(Sender.CHILD, "あ", time)
-        val second = repository.add(Sender.CHILD, "い", time)
+        val first = repository.add(Sender.USER, "あ", time)
+        val second = repository.add(Sender.USER, "い", time)
 
         repository.markFailed(second.id)
 
@@ -73,8 +73,8 @@ class RoomChatRepositoryTest {
     @Test
     fun deleteRemovesTheMessage() = runTest {
         val repository = RoomChatRepository(openInMemory().chatMessageDao())
-        val first = repository.add(Sender.PIPPI, "やっほー", time)
-        val second = repository.add(Sender.CHILD, "あ", time)
+        val first = repository.add(Sender.AI_ASSISTANT, "やっほー", time)
+        val second = repository.add(Sender.USER, "あ", time)
 
         repository.delete(second.id)
 
@@ -84,8 +84,8 @@ class RoomChatRepositoryTest {
     @Test
     fun deleteAllRemovesEveryMessage() = runTest {
         val repository = RoomChatRepository(openInMemory().chatMessageDao())
-        repository.add(Sender.PIPPI, "やっほー", time)
-        repository.add(Sender.CHILD, "あ", time)
+        repository.add(Sender.AI_ASSISTANT, "やっほー", time)
+        repository.add(Sender.USER, "あ", time)
 
         repository.deleteAll()
 
@@ -96,8 +96,8 @@ class RoomChatRepositoryTest {
     fun messagesRemainAfterReopeningTheDatabase() = runTest {
         val firstDatabase = openFile()
         val before = RoomChatRepository(firstDatabase.chatMessageDao())
-        val greeting = before.add(Sender.PIPPI, "やっほー", time)
-        val failed = before.add(Sender.CHILD, "こんにちは", time.plusSeconds(1))
+        val greeting = before.add(Sender.AI_ASSISTANT, "やっほー", time)
+        val failed = before.add(Sender.USER, "こんにちは", time.plusSeconds(1))
         before.markFailed(failed.id)
         firstDatabase.close()
         openDatabases -= firstDatabase
@@ -114,13 +114,13 @@ class RoomChatRepositoryTest {
         backgroundScope.launch { repository.messages.collect { emissions.send(it) } }
         assertTrue(emissions.receive().isEmpty())
 
-        val message = repository.add(Sender.CHILD, "あ", time)
+        val message = repository.add(Sender.USER, "あ", time)
         assertEquals(listOf(message), emissions.receive())
 
         repository.markFailed(message.id)
         assertTrue(emissions.receive().single().failed)
 
-        repository.add(Sender.PIPPI, "やっほー", time)
+        repository.add(Sender.AI_ASSISTANT, "やっほー", time)
         assertEquals(2, emissions.receive().size)
 
         repository.deleteAll()

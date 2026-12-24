@@ -33,7 +33,7 @@ class ChatMessageDaoTest {
         database.close()
     }
 
-    private fun entity(text: String, sentAtEpochMilli: Long = time, sender: Sender = Sender.CHILD) =
+    private fun entity(text: String, sentAtEpochMilli: Long = time, sender: Sender = Sender.USER) =
         ChatMessageEntity(sender = sender, text = text, sentAtEpochMilli = sentAtEpochMilli, failed = false)
 
     @Test
@@ -47,11 +47,11 @@ class ChatMessageDaoTest {
 
     @Test
     fun insertReturnsTheGeneratedId() = runTest {
-        val id = dao.insert(entity("あ", sender = Sender.PIPPI))
+        val id = dao.insert(entity("あ", sender = Sender.AI_ASSISTANT))
 
         val stored = dao.observeAll().first().single()
         assertEquals(id, stored.id)
-        assertEquals(Sender.PIPPI, stored.sender)
+        assertEquals(Sender.AI_ASSISTANT, stored.sender)
         assertEquals(time, stored.sentAtEpochMilli)
     }
 

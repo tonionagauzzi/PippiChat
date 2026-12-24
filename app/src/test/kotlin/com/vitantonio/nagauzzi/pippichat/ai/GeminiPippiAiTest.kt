@@ -75,12 +75,12 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun mapsChildToUserAndPippiToModel() = runTest {
+    fun mapsSenderToGeminiRole() = runTest {
         val client = RecordingGeminiClient { response("うん") }
         val history = listOf(
-            message(1, Sender.CHILD, "こんにちは"),
-            message(2, Sender.PIPPI, "やっほー"),
-            message(3, Sender.CHILD, "あそぼう")
+            message(1, Sender.USER, "こんにちは"),
+            message(2, Sender.AI_ASSISTANT, "やっほー"),
+            message(3, Sender.USER, "あそぼう")
         )
 
         GeminiPippiAi(client).reply("プロンプト", history)
@@ -90,11 +90,11 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun startsWithGreetingInstructionWhenHistoryStartsWithPippi() = runTest {
+    fun startsWithGreetingInstructionWhenHistoryStartsWithAiAssistant() = runTest {
         val client = RecordingGeminiClient { response("いいね") }
         val history = listOf(
-            message(1, Sender.PIPPI, "なにして あそんだの？"),
-            message(2, Sender.CHILD, "こうえん")
+            message(1, Sender.AI_ASSISTANT, "なにして あそんだの？"),
+            message(2, Sender.USER, "こうえん")
         )
 
         GeminiPippiAi(client).reply("プロンプト", history)
@@ -105,12 +105,12 @@ class GeminiPippiAiTest {
     }
 
     @Test
-    fun mergesConsecutiveChildMessagesIntoOneUserTurn() = runTest {
+    fun mergesConsecutiveUserMessagesIntoOneTurn() = runTest {
         val client = RecordingGeminiClient { response("そうなんだ") }
         val history = listOf(
-            message(1, Sender.PIPPI, "やっほー"),
-            message(2, Sender.CHILD, "ねえ").copy(failed = true),
-            message(3, Sender.CHILD, "きいて")
+            message(1, Sender.AI_ASSISTANT, "やっほー"),
+            message(2, Sender.USER, "ねえ").copy(failed = true),
+            message(3, Sender.USER, "きいて")
         )
 
         GeminiPippiAi(client).reply("プロンプト", history)

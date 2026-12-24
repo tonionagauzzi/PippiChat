@@ -3,8 +3,8 @@ package com.vitantonio.nagauzzi.pippichat.view.theme
 import androidx.compose.ui.graphics.Color
 
 internal val ChatBackground = Color(0xFF8CABD8)
-internal val ChildBubble = Color(0xFF8DE055)
-internal val PippiBubble = Color(0xFFFFFFFF)
+internal val UserBubble = Color(0xFF8DE055)
+internal val AiAssistantBubble = Color(0xFFFFFFFF)
 internal val BubbleText = Color(0xFF111111)
 internal val TimeText = Color(0xFF33445C)
 internal val DateSeparatorBackground = Color(0x33000000)

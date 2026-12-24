@@ -38,11 +38,11 @@ internal class GeminiPippiAi(
         // Gemini は利用者の発言なしでは返事を作れないので、最初の 1 通を作らせる指示を利用者の発言として送る。
         // 先頭がぴっぴの最初の 1 通のときも、その問いかけを文脈に残したまま会話を利用者の発言から始めるため、同じ指示を前に補う
         val turns = mutableListOf<Pair<String, MutableList<String>>>()
-        if (firstOrNull()?.sender != Sender.CHILD) {
+        if (firstOrNull()?.sender != Sender.USER) {
             turns += ROLE_USER to mutableListOf(GREETING_INSTRUCTION)
         }
         for (message in this) {
-            val role = if (message.sender == Sender.CHILD) ROLE_USER else ROLE_MODEL
+            val role = if (message.sender == Sender.USER) ROLE_USER else ROLE_MODEL
             // 返事のないままの子どもの発言が続くと同じ役割が並ぶので、1 つの発言にまとめる
             val last = turns.lastOrNull()
             if (last?.first == role) last.second += message.text else turns += role to mutableListOf(message.text)

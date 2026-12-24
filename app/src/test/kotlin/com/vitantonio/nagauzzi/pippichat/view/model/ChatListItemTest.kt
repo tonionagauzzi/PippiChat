@@ -15,9 +15,9 @@ class ChatListItemTest {
     @Test
     fun insertsDateSeparatorWhereTheLocalDateChanges() {
         val messages = listOf(
-            ChatMessage(1, Sender.PIPPI, "やっほー", Instant.parse("2026-12-15T14:58:00Z")),
-            ChatMessage(2, Sender.CHILD, "おはよう", Instant.parse("2026-12-15T14:59:00Z")),
-            ChatMessage(3, Sender.PIPPI, "おはよう", Instant.parse("2026-12-15T15:01:00Z"))
+            ChatMessage(1, Sender.AI_ASSISTANT, "やっほー", Instant.parse("2026-12-15T14:58:00Z")),
+            ChatMessage(2, Sender.USER, "おはよう", Instant.parse("2026-12-15T14:59:00Z")),
+            ChatMessage(3, Sender.AI_ASSISTANT, "おはよう", Instant.parse("2026-12-15T15:01:00Z"))
         )
 
         val items = buildChatListItems(messages, tokyo)
@@ -25,10 +25,10 @@ class ChatListItemTest {
         assertEquals(
             listOf(
                 ChatListItem.DateSeparator(LocalDate.of(2026, 12, 15)),
-                ChatListItem.Bubble(1, Sender.PIPPI, "やっほー", "23:58", failed = false),
-                ChatListItem.Bubble(2, Sender.CHILD, "おはよう", "23:59", failed = false),
+                ChatListItem.Bubble(1, Sender.AI_ASSISTANT, "やっほー", "23:58", failed = false),
+                ChatListItem.Bubble(2, Sender.USER, "おはよう", "23:59", failed = false),
                 ChatListItem.DateSeparator(LocalDate.of(2026, 12, 16)),
-                ChatListItem.Bubble(3, Sender.PIPPI, "おはよう", "00:01", failed = false)
+                ChatListItem.Bubble(3, Sender.AI_ASSISTANT, "おはよう", "00:01", failed = false)
             ),
             items
         )
@@ -37,7 +37,7 @@ class ChatListItemTest {
     @Test
     fun padsMonthDayHourAndMinuteWithZeros() {
         val messages = listOf(
-            ChatMessage(1, Sender.CHILD, "あ", Instant.parse("2027-01-02T00:05:00Z"), failed = true)
+            ChatMessage(1, Sender.USER, "あ", Instant.parse("2027-01-02T00:05:00Z"), failed = true)
         )
 
         val items = buildChatListItems(messages, tokyo)
@@ -45,7 +45,7 @@ class ChatListItemTest {
         assertEquals(
             listOf(
                 ChatListItem.DateSeparator(LocalDate.of(2027, 1, 2)),
-                ChatListItem.Bubble(1, Sender.CHILD, "あ", "09:05", failed = true)
+                ChatListItem.Bubble(1, Sender.USER, "あ", "09:05", failed = true)
             ),
             items
         )

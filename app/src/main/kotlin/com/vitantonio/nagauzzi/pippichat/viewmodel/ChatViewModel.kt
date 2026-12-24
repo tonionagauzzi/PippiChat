@@ -72,7 +72,7 @@ internal class ChatViewModel(
         val text = local.value.input
         if (local.value.isWaitingReply || text.isBlank()) return
         local.update { it.copy(input = "") }
-        launchRequest { addChildMessageAndReply(text) }
+        launchRequest { addUserMessageAndReply(text) }
     }
 
     fun resend(messageId: Long) {
@@ -80,7 +80,7 @@ internal class ChatViewModel(
         launchRequest {
             val failed = repository.messages.first().find { it.id == messageId && it.failed } ?: return@launchRequest
             repository.delete(failed.id)
-            addChildMessageAndReply(failed.text)
+            addUserMessageAndReply(failed.text)
         }
     }
 
@@ -112,14 +112,14 @@ internal class ChatViewModel(
                 throw e
             }
             when (result) {
-                is AiResult.Success -> addPippiMessage(result.text)
+                is AiResult.Success -> addAiAssistantMessage(result.text)
                 is AiResult.Failure -> local.update { it.copy(greetingFailed = true, showsNotice = true) }
             }
         }
     }
 
-    private suspend fun addChildMessageAndReply(text: String) {
-        val message = repository.add(Sender.CHILD, text, clock.instant())
+    private suspend fun addUserMessageAndReply(text: String) {
+        val message = repository.add(Sender.USER, text, clock.instant())
         replyTo(message)
     }
 
@@ -132,7 +132,7 @@ internal class ChatViewModel(
             throw e
         }
         when (result) {
-            is AiResult.Success -> addPippiMessage(result.text)
+            is AiResult.Success -> addAiAssistantMessage(result.text)
             is AiResult.Failure -> when (result.reason) {
                 Reason.BLOCKED -> {
                     repository.delete(message.id)
@@ -149,8 +149,8 @@ internal class ChatViewModel(
     private suspend fun askAi(history: List<ChatMessage>): AiResult =
         ai.reply(systemPromptRepository.systemPrompt.first(), history)
 
-    private suspend fun addPippiMessage(text: String) {
-        repository.add(Sender.PIPPI, text, clock.instant())
+    private suspend fun addAiAssistantMessage(text: String) {
+        repository.add(Sender.AI_ASSISTANT, text, clock.instant())
     }
 
     private fun launchRequest(block: suspend () -> Unit) {

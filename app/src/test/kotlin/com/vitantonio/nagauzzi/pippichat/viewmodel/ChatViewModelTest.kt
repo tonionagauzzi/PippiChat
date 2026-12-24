@@ -62,13 +62,13 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun sendingAddsChildBubbleAndWaitsForReply() = runTest {
+    fun sendingAddsUserBubbleAndWaitsForReply() = runTest {
         val viewModel = createViewModelAfterGreeting()
 
         sendText(viewModel, "こんにちは")
 
         val state = viewModel.uiState.value
-        assertEquals(Sender.CHILD, viewModel.bubbles().last().sender)
+        assertEquals(Sender.USER, viewModel.bubbles().last().sender)
         assertEquals("こんにちは", viewModel.bubbles().last().text)
         assertEquals("", state.input)
         assertTrue(state.isWaitingReply)
@@ -76,14 +76,14 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun replyAddsPippiBubble() = runTest {
+    fun replyAddsAiAssistantBubble() = runTest {
         val viewModel = createViewModelAfterGreeting()
         sendText(viewModel, "こんにちは")
 
         respond(AiResult.Success("こんにちは！"))
 
         val last = viewModel.bubbles().last()
-        assertEquals(Sender.PIPPI, last.sender)
+        assertEquals(Sender.AI_ASSISTANT, last.sender)
         assertEquals("こんにちは！", last.text)
         assertFalse(viewModel.uiState.value.isWaitingReply)
         assertEquals(DEFAULT_SYSTEM_PROMPT, ai.calls.last().systemPrompt)
@@ -250,14 +250,14 @@ class ChatViewModelTest {
 
         respond(AiResult.Success("やっほー"))
 
-        assertEquals(Sender.PIPPI, viewModel.bubbles().single().sender)
+        assertEquals(Sender.AI_ASSISTANT, viewModel.bubbles().single().sender)
         assertEquals("やっほー", viewModel.bubbles().single().text)
         assertFalse(viewModel.uiState.value.isWaitingReply)
     }
 
     @Test
     fun existingHistoryDoesNotAskForTheFirstMessage() = runTest {
-        repository.add(Sender.PIPPI, "やっほー", clock.now)
+        repository.add(Sender.AI_ASSISTANT, "やっほー", clock.now)
 
         val viewModel = createViewModel()
         runCurrent()
@@ -311,7 +311,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun childCanSendFirstWhenFirstMessageFailed() = runTest {
+    fun userCanSendFirstWhenFirstMessageFailed() = runTest {
         val viewModel = createViewModelAfterFailedGreeting()
 
         sendText(viewModel, "こんにちは")
@@ -333,7 +333,7 @@ class ChatViewModelTest {
 
     @Test
     fun aiReceivesOnlyTheLatest20Messages() = runTest {
-        repeat(25) { repository.add(if (it % 2 == 0) Sender.PIPPI else Sender.CHILD, "$it", clock.now) }
+        repeat(25) { repository.add(if (it % 2 == 0) Sender.AI_ASSISTANT else Sender.USER, "$it", clock.now) }
         val viewModel = createViewModel()
         runCurrent()
 

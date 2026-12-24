@@ -3,8 +3,8 @@ package com.vitantonio.nagauzzi.pippichat.model
 import java.time.Instant
 
 internal enum class Sender {
-    CHILD,
-    PIPPI,
+    USER,
+    AI_ASSISTANT,
 }
 
 internal data class ChatMessage(

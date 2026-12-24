@@ -28,19 +28,19 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vitantonio.nagauzzi.pippichat.R
+import com.vitantonio.nagauzzi.pippichat.view.theme.AiAssistantBubble
 import com.vitantonio.nagauzzi.pippichat.view.theme.BubbleText
-import com.vitantonio.nagauzzi.pippichat.view.theme.ChildBubble
 import com.vitantonio.nagauzzi.pippichat.view.theme.DateSeparatorBackground
-import com.vitantonio.nagauzzi.pippichat.view.theme.PippiBubble
 import com.vitantonio.nagauzzi.pippichat.view.theme.ResendTint
 import com.vitantonio.nagauzzi.pippichat.view.theme.TimeText
+import com.vitantonio.nagauzzi.pippichat.view.theme.UserBubble
 
 private val BubbleMaxWidth = 240.dp
-private val PippiBubbleShape = RoundedCornerShape(topStart = 4.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 18.dp)
-private val ChildBubbleShape = RoundedCornerShape(topStart = 18.dp, topEnd = 4.dp, bottomEnd = 18.dp, bottomStart = 18.dp)
+private val AiAssistantBubbleShape = RoundedCornerShape(topStart = 4.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 18.dp)
+private val UserBubbleShape = RoundedCornerShape(topStart = 18.dp, topEnd = 4.dp, bottomEnd = 18.dp, bottomStart = 18.dp)
 
 @Composable
-internal fun PippiMessageRow(text: String, time: String?, modifier: Modifier = Modifier) {
+internal fun AiAssistantMessageRow(text: String, time: String?, modifier: Modifier = Modifier) {
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         Image(
             painter = painterResource(R.drawable.pippi_face),
@@ -49,7 +49,7 @@ internal fun PippiMessageRow(text: String, time: String?, modifier: Modifier = M
         )
         Spacer(Modifier.width(8.dp))
         Row(verticalAlignment = Alignment.Bottom) {
-            BubbleText(text = text, color = PippiBubble, shape = PippiBubbleShape)
+            BubbleText(text = text, color = AiAssistantBubble, shape = AiAssistantBubbleShape)
             if (time != null) {
                 Spacer(Modifier.width(4.dp))
                 TimeLabel(time)
@@ -59,7 +59,7 @@ internal fun PippiMessageRow(text: String, time: String?, modifier: Modifier = M
 }
 
 @Composable
-internal fun ChildMessageRow(text: String, time: String, failed: Boolean, onResend: () -> Unit, modifier: Modifier = Modifier) {
+internal fun UserMessageRow(text: String, time: String, failed: Boolean, onResend: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.End,
@@ -76,7 +76,7 @@ internal fun ChildMessageRow(text: String, time: String, failed: Boolean, onRese
         }
         TimeLabel(time)
         Spacer(Modifier.width(4.dp))
-        BubbleText(text = text, color = ChildBubble, shape = ChildBubbleShape)
+        BubbleText(text = text, color = UserBubble, shape = UserBubbleShape)
     }
 }
 

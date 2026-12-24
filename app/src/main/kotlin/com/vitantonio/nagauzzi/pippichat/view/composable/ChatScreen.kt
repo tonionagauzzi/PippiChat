@@ -111,15 +111,15 @@ private fun MessageList(items: List<ChatListItem>, isWaitingReply: Boolean, onRe
     ) {
         if (isWaitingReply) {
             item(key = "waiting") {
-                PippiMessageRow(text = stringResource(R.string.waiting_reply), time = null)
+                AiAssistantMessageRow(text = stringResource(R.string.waiting_reply), time = null)
             }
         }
         items(items.asReversed(), key = { it.key }) { item ->
             when (item) {
                 is ChatListItem.DateSeparator -> DateSeparatorLabel(item.label)
                 is ChatListItem.Bubble -> when (item.sender) {
-                    Sender.PIPPI -> PippiMessageRow(text = item.text, time = item.time)
-                    Sender.CHILD -> ChildMessageRow(
+                    Sender.AI_ASSISTANT -> AiAssistantMessageRow(text = item.text, time = item.time)
+                    Sender.USER -> UserMessageRow(
                         text = item.text,
                         time = item.time,
                         failed = item.failed,
@@ -133,8 +133,8 @@ private fun MessageList(items: List<ChatListItem>, isWaitingReply: Boolean, onRe
 
 private val previewItems = listOf(
     ChatListItem.DateSeparator(LocalDate.of(2026, 12, 16)),
-    ChatListItem.Bubble(1, Sender.PIPPI, "やっほー！ ぴっぴだよ。きょうは なにを して あそんだの？", "18:02", failed = false),
-    ChatListItem.Bubble(2, Sender.CHILD, "こうえんで すべりだい した！", "18:03", failed = false)
+    ChatListItem.Bubble(1, Sender.AI_ASSISTANT, "やっほー！ ぴっぴだよ。きょうは なにを して あそんだの？", "18:02", failed = false),
+    ChatListItem.Bubble(2, Sender.USER, "こうえんで すべりだい した！", "18:03", failed = false)
 )
 
 @Composable
