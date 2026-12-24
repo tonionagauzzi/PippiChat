@@ -18,11 +18,11 @@ internal class GeminiPippiAi(
             client.generate(systemPrompt, history.toContents())
         } catch (e: CancellationException) {
             throw e
-        } catch (e: PromptBlockedException) {
+        } catch (_: PromptBlockedException) {
             return AiResult.Blocked
         } catch (e: ResponseStoppedException) {
             return if (e.response.isStoppedBySafety()) AiResult.Blocked else AiResult.Failure
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             return AiResult.Failure
         }
         if (response.isStoppedBySafety()) return AiResult.Blocked
@@ -40,11 +40,11 @@ internal class GeminiPippiAi(
         if (firstOrNull()?.sender != Sender.CHILD) {
             turns += ROLE_USER to mutableListOf(GREETING_INSTRUCTION)
         }
-        for (message in this) {
-            val role = if (message.sender == Sender.CHILD) ROLE_USER else ROLE_MODEL
+        for ((_, sender, text) in this) {
+            val role = if (sender == Sender.CHILD) ROLE_USER else ROLE_MODEL
             // 返事のないままの子どもの発言が続くと同じ役割が並ぶので、1 つの発言にまとめる
             val last = turns.lastOrNull()
-            if (last?.first == role) last.second += message.text else turns += role to mutableListOf(message.text)
+            if (last?.first == role) last.second += text else turns += role to mutableListOf(text)
         }
         return turns.map { (role, texts) -> content(role) { texts.forEach { text(it) } } }
     }
