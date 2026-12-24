@@ -52,7 +52,8 @@ internal fun PippiChatNavigation(container: AppContainer) {
                         container.pippiAi,
                         container.clock,
                         container.systemPromptRepository,
-                        container.speechPlayer
+                        container.speechPlayer,
+                        container.voiceInput
                     )
                 }
                 ChatEntry(

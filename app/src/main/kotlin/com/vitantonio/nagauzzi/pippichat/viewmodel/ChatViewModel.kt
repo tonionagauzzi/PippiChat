@@ -10,6 +10,7 @@ import com.vitantonio.nagauzzi.pippichat.model.Sender
 import com.vitantonio.nagauzzi.pippichat.repository.ChatRepository
 import com.vitantonio.nagauzzi.pippichat.repository.SystemPromptRepository
 import com.vitantonio.nagauzzi.pippichat.speech.SpeechPlayer
+import com.vitantonio.nagauzzi.pippichat.speech.VoiceInput
 import com.vitantonio.nagauzzi.pippichat.view.model.buildChatListItems
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -34,10 +35,12 @@ internal class ChatViewModel(
     private val clock: Clock,
     private val systemPromptRepository: SystemPromptRepository,
     private val speechPlayer: SpeechPlayer,
+    private val voiceInput: VoiceInput,
 ) : ViewModel() {
     private data class LocalState(
         val input: String = "",
         val isWaitingReply: Boolean = false,
+        val isListening: Boolean = false,
         val showsNotice: Boolean = false,
         val greetingFailed: Boolean = false,
     )
@@ -45,6 +48,8 @@ internal class ChatViewModel(
     private val local = MutableStateFlow(LocalState())
     private var requestJob: Job? = null
     private var newChatJob: Job? = null
+    private var listeningJob: Job? = null
+    private val isVoiceInputAvailable = voiceInput.isAvailable
 
     private val items = repository.messages.map { buildChatListItems(it, clock.zone) }
 
@@ -53,6 +58,8 @@ internal class ChatViewModel(
             items = items,
             input = local.input,
             isWaitingReply = local.isWaitingReply,
+            isVoiceInputAvailable = isVoiceInputAvailable,
+            isListening = local.isListening,
             showsNotice = local.showsNotice,
             showsGreetingRetry = local.greetingFailed && items.isEmpty()
         )
@@ -67,7 +74,29 @@ internal class ChatViewModel(
     }
 
     fun onInputChange(text: String) {
-        local.update { it.copy(input = text.limitCodePoints(MAX_INPUT_LENGTH)) }
+        // 聞き取りを続けると、打った文が聞き取った文で上書きされてしまう
+        cancelListening()
+        updateInput(text)
+    }
+
+    fun startListening() {
+        val state = local.value
+        if (state.isWaitingReply || state.isListening || state.input.isNotEmpty()) return
+        // 読み上げを続けると、ぴっぴの声を聞き取ってしまう
+        speechPlayer.stop()
+        local.update { it.copy(isListening = true) }
+        // 始めた直後にやめても聞き取り中のまま残らないよう、最初の中断までは呼び出し元のまま進める
+        listeningJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                voiceInput.listen()?.let(::updateInput)
+            } finally {
+                local.update { it.copy(isListening = false) }
+            }
+        }
+    }
+
+    fun cancelListening() {
+        listeningJob?.cancel()
     }
 
     fun send() {
@@ -94,6 +123,7 @@ internal class ChatViewModel(
     fun startNewChat() {
         if (newChatJob?.isActive == true) return
         speechPlayer.stop()
+        cancelListening()
         newChatJob = viewModelScope.launch {
             requestJob?.cancelAndJoin()
             repository.deleteAll()
@@ -106,6 +136,7 @@ internal class ChatViewModel(
     }
 
     fun speakAgain(messageId: Long) {
+        cancelListening()
         viewModelScope.launch {
             repository.messages
                 .first()
@@ -113,6 +144,10 @@ internal class ChatViewModel(
                 ?.speechText
                 ?.let(speechPlayer::speak)
         }
+    }
+
+    private fun updateInput(text: String) {
+        local.update { it.copy(input = text.limitCodePoints(MAX_INPUT_LENGTH)) }
     }
 
     private fun requestGreeting() {
@@ -163,6 +198,7 @@ internal class ChatViewModel(
     }
 
     private fun launchRequest(block: suspend () -> Unit) {
+        cancelListening()
         local.update { it.copy(isWaitingReply = true, showsNotice = false, greetingFailed = false) }
         // 送信の直後に停止を押されても吹き出しが残るよう、最初の中断までは呼び出し元のまま進める
         requestJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
