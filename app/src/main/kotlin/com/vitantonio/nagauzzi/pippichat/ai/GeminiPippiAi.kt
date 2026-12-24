@@ -41,13 +41,13 @@ internal class GeminiPippiAi(
         if (firstOrNull()?.sender != Sender.CHILD) {
             turns += ROLE_USER to mutableListOf(GREETING_INSTRUCTION)
         }
-        for ((_, sender, text) in this) {
-            val role = if (sender == Sender.CHILD) ROLE_USER else ROLE_MODEL
+        for (message in this) {
+            val role = if (message.sender == Sender.CHILD) ROLE_USER else ROLE_MODEL
             // 返事のないままの子どもの発言が続くと同じ役割が並ぶので、1 つの発言にまとめる
             val last = turns.lastOrNull()
-            if (last?.first == role) last.second += text else turns += role to mutableListOf(text)
+            if (last?.first == role) last.second += message.text else turns += role to mutableListOf(message.text)
         }
-        return turns.map { (role, texts) -> content(role) { texts.forEach { text(it) } } }
+        return turns.map { turn -> content(turn.first) { turn.second.forEach { text(it) } } }
     }
 
     companion object {

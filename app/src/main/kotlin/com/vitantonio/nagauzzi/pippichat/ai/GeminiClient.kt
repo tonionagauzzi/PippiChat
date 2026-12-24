@@ -24,7 +24,7 @@ internal class FirebaseGeminiClient : GeminiClient {
     // system instruction はモデルを作るときにしか渡せないので、プロンプトが変わったときだけ作り直す
     @Synchronized
     private fun modelFor(systemPrompt: String): GenerativeModel {
-        cachedModel?.let { (prompt, model) -> if (prompt == systemPrompt) return model }
+        cachedModel?.let { if (it.first == systemPrompt) return it.second }
         val model = Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
             modelName = MODEL_NAME,
             safetySettings = SAFETY_SETTINGS,
