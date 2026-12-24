@@ -94,7 +94,6 @@ internal class ChatViewModel(
         newChatJob = viewModelScope.launch {
             requestJob?.cancelAndJoin()
             repository.deleteAll()
-            local.update { it.copy(showsNotice = false, greetingFailed = false) }
             requestGreeting()
         }
     }
@@ -120,10 +119,6 @@ internal class ChatViewModel(
 
     private suspend fun addUserMessageAndReply(text: String) {
         val message = repository.add(Sender.USER, text, clock.instant())
-        replyTo(message)
-    }
-
-    private suspend fun replyTo(message: ChatMessage) {
         val history = repository.messages.first().takeLast(HISTORY_LIMIT)
         val result = try {
             askAi(history)
