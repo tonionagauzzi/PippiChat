@@ -46,10 +46,10 @@ internal class DefaultChatRepository(
     }
 
     private suspend fun saveAndReply(text: String, save: suspend (ChatMessageEntity) -> Long): ReplyResult {
-        val id = save(createMessage(Sender.USER, text))
-        val history = dao.findLatest(HISTORY_LIMIT).map { it.toChatMessage() }
+        // 保存の途中で止まると、残った発言の ID が分からず失敗の印を付けられないので、保存だけは最後まで進める
+        val id = withContext(NonCancellable) { save(createMessage(Sender.USER, text)) }
         val result = try {
-            askAi(history)
+            askAi(dao.findLatest(HISTORY_LIMIT).map { it.toChatMessage() })
         } catch (e: CancellationException) {
             withContext(NonCancellable) { dao.markFailed(id) }
             throw e

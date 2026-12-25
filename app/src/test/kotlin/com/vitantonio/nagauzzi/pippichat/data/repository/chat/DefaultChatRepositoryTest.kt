@@ -140,6 +140,53 @@ class DefaultChatRepositoryTest {
     }
 
     @Test
+    fun `発言を保存している途中のとき、キャンセルすれば、AIを呼ばずに発言へ失敗の印が付く`() = runTest {
+        // Given
+        val dao = SlowSaveDao(databases.openInMemory().chatMessageDao())
+        val repository = createRepository(dao)
+        var outcome: Result<ReplyResult>? = null
+        val job = launch { outcome = runCatching { repository.send("こんにちは") } }
+        dao.saving.await()
+
+        // When
+        job.cancel()
+        dao.finishSaving.complete(Unit)
+        job.join()
+
+        // Then
+        assertTrue(outcome?.exceptionOrNull() is CancellationException)
+        val message = repository.messages.first().single()
+        assertEquals("こんにちは", message.text)
+        assertTrue(message.failed)
+        assertTrue(ai.histories.isEmpty())
+    }
+
+    @Test
+    fun `再送する発言を保存している途中のとき、キャンセルすれば、置き換えた発言に失敗の印が付く`() = runTest {
+        // Given
+        val actualDao = databases.openInMemory().chatMessageDao()
+        val failedId = actualDao.insert(entity("こんにちは", Sender.USER).copy(failed = true))
+        val dao = SlowSaveDao(actualDao)
+        val repository = createRepository(dao)
+        var outcome: Result<ReplyResult?>? = null
+        val job = launch { outcome = runCatching { repository.resend(failedId) } }
+        dao.saving.await()
+
+        // When
+        job.cancel()
+        dao.finishSaving.complete(Unit)
+        job.join()
+
+        // Then
+        assertTrue(outcome?.exceptionOrNull() is CancellationException)
+        val message = repository.messages.first().single()
+        assertNotEquals(failedId, message.id)
+        assertEquals("こんにちは", message.text)
+        assertTrue(message.failed)
+        assertTrue(ai.histories.isEmpty())
+    }
+
+    @Test
     fun `履歴が20件を超えるとき、発言を送れば最新の20件だけがAIに渡される`() = runTest {
         // Given
         val dao = databases.openInMemory().chatMessageDao()
@@ -365,6 +412,23 @@ private class StubPippiAi : PippiAi {
         systemPrompts += systemPrompt
         histories += history
         return onReply()
+    }
+}
+
+private class SlowSaveDao(
+    private val dao: ChatMessageDao,
+) : ChatMessageDao by dao {
+    val saving = CompletableDeferred<Unit>()
+    val finishSaving = CompletableDeferred<Unit>()
+
+    override suspend fun insert(message: ChatMessageEntity): Long = dao.insert(message).also { waitToFinish() }
+
+    override suspend fun replace(id: Long, message: ChatMessageEntity): Long =
+        dao.replace(id, message).also { waitToFinish() }
+
+    private suspend fun waitToFinish() {
+        saving.complete(Unit)
+        finishSaving.await()
     }
 }
 
