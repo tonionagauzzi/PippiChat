@@ -11,6 +11,9 @@ import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
@@ -26,7 +29,8 @@ internal class SpeechRecognizerVoiceInputRepository(
     // ここで分かるのは認識サービスの有無だけなので、日本語に対応していないと後から分かれば false にする
     private var canUseOnDevice = SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
 
-    override val isAvailable get() = canUseOnDevice || isDefaultAvailable
+    private val availability = MutableStateFlow(canUseOnDevice || isDefaultAvailable)
+    override val isAvailable: StateFlow<Boolean> = availability.asStateFlow()
 
     // SpeechRecognizer はメインスレッドでしか使えないので、メインスレッドで集める
     override fun listen(): Flow<String> = callbackFlow {
@@ -103,6 +107,7 @@ internal class SpeechRecognizerVoiceInputRepository(
             }
             if (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED) {
                 canUseOnDevice = false
+                availability.value = isDefaultAvailable
             } else {
                 recognizer?.triggerModelDownload(createRecognizerIntent())
             }

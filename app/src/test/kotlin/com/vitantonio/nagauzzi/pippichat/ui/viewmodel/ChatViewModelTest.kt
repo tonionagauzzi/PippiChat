@@ -878,7 +878,7 @@ class ChatViewModelTest {
     @DisplayName("音声認識が使えない端末のとき、画面を開けばマイクではなく送信ボタンが出る")
     fun showsSendButtonWhenVoiceInputIsUnavailable() = runTest {
         // Given
-        fakes.voiceInputRepository.isAvailable = false
+        fakes.voiceInputRepository.isAvailable.value = false
 
         // When
         val viewModel = createViewModelAfterGreeting(fakes)
@@ -897,13 +897,30 @@ class ChatViewModelTest {
         startListening(viewModel)
 
         // When
-        fakes.voiceInputRepository.isAvailable = false
+        fakes.voiceInputRepository.isAvailable.value = false
         fakes.voiceInputRepository.finish()
         runCurrent()
 
         // Then
         val state = viewModel.uiState.value
         assertFalse(state.isListening)
+        assertEquals(InputButton.SEND, state.inputButton)
+    }
+
+    @Test
+    @DisplayName("聞き取っていないとき、音声認識が使えなくなれば、マイクが消えて送信ボタンが出る")
+    fun hidesMicrophoneWhenVoiceInputBecomesUnavailableWhileNotListening() = runTest {
+        // Given
+        val viewModel = createViewModelAfterGreeting(fakes)
+        assertEquals(InputButton.START_LISTENING, viewModel.uiState.value.inputButton)
+
+        // When
+        fakes.voiceInputRepository.isAvailable.value = false
+        runCurrent()
+
+        // Then
+        val state = viewModel.uiState.value
+        assertFalse(state.isVoiceInputAvailable)
         assertEquals(InputButton.SEND, state.inputButton)
     }
 }

@@ -37,7 +37,7 @@ class SpeechRecognizerVoiceInputRepositoryTest {
         val voiceInputRepository = createVoiceInputRepository()
 
         // When
-        val isAvailable = voiceInputRepository.isAvailable
+        val isAvailable = voiceInputRepository.isAvailable.value
 
         // Then
         assertFalse(isAvailable)
@@ -48,7 +48,7 @@ class SpeechRecognizerVoiceInputRepositoryTest {
         // Given
         ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
         val voiceInputRepository = createVoiceInputRepository()
-        assertTrue(voiceInputRepository.isAvailable)
+        assertTrue(voiceInputRepository.isAvailable.value)
 
         // When
         startListening(voiceInputRepository)
@@ -76,7 +76,7 @@ class SpeechRecognizerVoiceInputRepositoryTest {
         ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(false)
         installRecognitionService()
         val voiceInputRepository = createVoiceInputRepository()
-        assertTrue(voiceInputRepository.isAvailable)
+        assertTrue(voiceInputRepository.isAvailable.value)
 
         // When
         startListening(voiceInputRepository)
@@ -110,7 +110,7 @@ class SpeechRecognizerVoiceInputRepositoryTest {
         // Given
         val voiceInputRepository = createVoiceInputRepository()
         val listening = startListening(voiceInputRepository)
-        assertTrue(voiceInputRepository.isAvailable)
+        assertTrue(voiceInputRepository.isAvailable.value)
 
         // When
         lastRecognizer().triggerOnError(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED)
@@ -118,7 +118,7 @@ class SpeechRecognizerVoiceInputRepositoryTest {
         // Then
         assertTrue(listening.job.isCompleted)
         assertTrue(lastRecognizer().isDestroyed)
-        assertFalse(voiceInputRepository.isAvailable)
+        assertFalse(voiceInputRepository.isAvailable.value)
     }
 
     @Test

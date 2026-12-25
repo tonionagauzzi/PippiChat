@@ -52,12 +52,16 @@ internal class ChatViewModel(
 
     private val items = repository.messages.map { buildChatListItems(it, clock.zone) }
 
-    val uiState: StateFlow<ChatUiState> = combine(items, local) { items, local ->
+    val uiState: StateFlow<ChatUiState> = combine(
+        items,
+        local,
+        voiceInputRepository.isAvailable
+    ) { items, local, isVoiceInputAvailable ->
         ChatUiState(
             items = items,
             input = local.input,
             isWaitingReply = local.isWaitingReply,
-            isVoiceInputAvailable = voiceInputRepository.isAvailable,
+            isVoiceInputAvailable = isVoiceInputAvailable,
             isListening = local.isListening,
             showsNotice = local.showsNotice,
             showsGreetingRetry = local.greetingFailed && items.isEmpty()
