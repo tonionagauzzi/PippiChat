@@ -48,6 +48,7 @@ room3 {
 }
 
 dependencies {
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.biometric)
@@ -67,6 +68,7 @@ dependencies {
     implementation(libs.firebase.appcheck.debug)
     implementation(libs.kotlinx.serialization.json)
     ksp(libs.androidx.room3.compiler)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.junit4)
