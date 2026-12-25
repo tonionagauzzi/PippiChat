@@ -21,7 +21,12 @@ internal class MainActivity : ComponentActivity() {
         val container = (application as PippiChatApp).container
         setContent {
             PippiChatTheme {
-                PippiChatNavigation(container)
+                PippiChatNavigation(
+                    createChatViewModel = container::createChatViewModel,
+                    createSettingsViewModel = container::createSettingsViewModel,
+                    onForeground = container.speechPlayerRepository::onForeground,
+                    onBackground = container.speechPlayerRepository::onBackground
+                )
             }
         }
     }

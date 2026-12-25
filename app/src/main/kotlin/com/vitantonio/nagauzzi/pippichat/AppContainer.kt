@@ -16,6 +16,8 @@ import com.vitantonio.nagauzzi.pippichat.data.repository.speech.TextToSpeechPlay
 import com.vitantonio.nagauzzi.pippichat.data.repository.speech.VoiceInputRepository
 import com.vitantonio.nagauzzi.pippichat.data.repository.systemprompt.DataStoreSystemPromptRepository
 import com.vitantonio.nagauzzi.pippichat.data.repository.systemprompt.SystemPromptRepository
+import com.vitantonio.nagauzzi.pippichat.ui.viewmodel.ChatViewModel
+import com.vitantonio.nagauzzi.pippichat.ui.viewmodel.SettingsViewModel
 import java.time.Clock
 
 internal class AppContainer(
@@ -24,12 +26,23 @@ internal class AppContainer(
     private val database: PippiChatDatabase =
         Room.databaseBuilder<PippiChatDatabase>(context, "pippi_chat.db").build()
 
-    val chatRepository: ChatRepository = RoomChatRepository(database.chatMessageDao())
-    val systemPromptRepository: SystemPromptRepository = DataStoreSystemPromptRepository(
+    private val chatRepository: ChatRepository = RoomChatRepository(database.chatMessageDao())
+    private val systemPromptRepository: SystemPromptRepository = DataStoreSystemPromptRepository(
         PreferenceDataStoreFactory.create(produceFile = { context.preferencesDataStoreFile("settings") })
     )
-    val pippiAi: PippiAi = GeminiPippiAi(FirebaseGeminiClient())
+    private val pippiAi: PippiAi = GeminiPippiAi(FirebaseGeminiClient())
     val speechPlayerRepository: SpeechPlayerRepository = TextToSpeechPlayerRepository(context)
-    val voiceInputRepository: VoiceInputRepository = SpeechRecognizerVoiceInputRepository(context)
-    val clock: Clock = Clock.systemDefaultZone()
+    private val voiceInputRepository: VoiceInputRepository = SpeechRecognizerVoiceInputRepository(context)
+    private val clock: Clock = Clock.systemDefaultZone()
+
+    fun createChatViewModel(): ChatViewModel = ChatViewModel(
+        chatRepository,
+        pippiAi,
+        clock,
+        systemPromptRepository,
+        speechPlayerRepository,
+        voiceInputRepository
+    )
+
+    fun createSettingsViewModel(): SettingsViewModel = SettingsViewModel(systemPromptRepository)
 }
