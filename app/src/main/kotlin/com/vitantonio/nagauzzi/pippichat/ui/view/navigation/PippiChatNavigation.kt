@@ -34,9 +34,9 @@ internal fun PippiChatNavigation(container: AppContainer) {
     // 画面が作り直されたときに設定画面が認証なしで復元されないよう、戻るスタックは保存しない
     val backStack = remember { mutableStateListOf<PippiChatRoute>(PippiChatRoute.Chat) }
     // 設定画面を開いている間はチャット画面が外れるので、どちらの画面から裏に回っても読み上げが止まるようここで見る
-    LifecycleStartEffect(container.speechPlayer) {
-        container.speechPlayer.onForeground()
-        onStopOrDispose { container.speechPlayer.onBackground() }
+    LifecycleStartEffect(container.speechPlayerRepository) {
+        container.speechPlayerRepository.onForeground()
+        onStopOrDispose { container.speechPlayerRepository.onBackground() }
     }
     NavDisplay(
         backStack = backStack,
@@ -52,8 +52,8 @@ internal fun PippiChatNavigation(container: AppContainer) {
                         container.pippiAi,
                         container.clock,
                         container.systemPromptRepository,
-                        container.speechPlayer,
-                        container.voiceInput
+                        container.speechPlayerRepository,
+                        container.voiceInputRepository
                     )
                 }
                 ChatEntry(

@@ -1,4 +1,4 @@
-package com.vitantonio.nagauzzi.pippichat.data.datasource.speech
+package com.vitantonio.nagauzzi.pippichat.data.repository.speech
 
 import android.speech.tts.TextToSpeech
 import org.junit.Assert.assertEquals
@@ -14,7 +14,7 @@ import org.robolectric.shadows.ShadowTextToSpeech
 import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
-class TextToSpeechPlayerTest {
+class TextToSpeechPlayerRepositoryTest {
     @Before
     fun setUp() {
         ShadowTextToSpeech.addLanguageAvailability(Locale.JAPANESE)
@@ -23,14 +23,14 @@ class TextToSpeechPlayerTest {
     @Test
     fun `読み上げているとき、アプリが裏に回れば読み上げが止まる`() {
         // Given
-        val player = createPlayer()
+        val speechPlayerRepository = createSpeechPlayerRepository()
         val engine = lastEngine()
         completeInitialization(engine)
-        player.speak("公園だね")
+        speechPlayerRepository.speak("公園だね")
         assertFalse(engine.isStopped)
 
         // When
-        player.onBackground()
+        speechPlayerRepository.onBackground()
 
         // Then
         assertTrue(engine.isStopped)
@@ -39,20 +39,20 @@ class TextToSpeechPlayerTest {
     @Test
     fun `アプリが裏に回っているとき、読み上げを求めても読み上げず、前面に戻れば次に求めた文だけを読み上げる`() {
         // Given
-        val player = createPlayer()
+        val speechPlayerRepository = createSpeechPlayerRepository()
         val engine = lastEngine()
         completeInitialization(engine)
-        player.onBackground()
+        speechPlayerRepository.onBackground()
 
         // When
-        player.speak("一だね")
+        speechPlayerRepository.speak("一だね")
 
         // Then
         assertEquals(emptyList<String>(), engine.spokenTextList)
 
         // When
-        player.onForeground()
-        player.speak("二だね")
+        speechPlayerRepository.onForeground()
+        speechPlayerRepository.speak("二だね")
 
         // Then
         assertEquals(listOf("二だね"), engine.spokenTextList)
@@ -61,14 +61,14 @@ class TextToSpeechPlayerTest {
     @Test
     fun `初期化を待つ間に読み上げを求めたとき、アプリが裏に回れば前面に戻って初期化が済んでも読み上げない`() {
         // Given
-        val player = createPlayer()
+        val speechPlayerRepository = createSpeechPlayerRepository()
         val engine = lastEngine()
-        player.speak("一だね")
+        speechPlayerRepository.speak("一だね")
 
         // When
-        player.onBackground()
-        player.speak("二だね")
-        player.onForeground()
+        speechPlayerRepository.onBackground()
+        speechPlayerRepository.speak("二だね")
+        speechPlayerRepository.onForeground()
         completeInitialization(engine)
 
         // Then
@@ -76,7 +76,7 @@ class TextToSpeechPlayerTest {
     }
 }
 
-private fun createPlayer() = TextToSpeechPlayer(RuntimeEnvironment.getApplication())
+private fun createSpeechPlayerRepository() = TextToSpeechPlayerRepository(RuntimeEnvironment.getApplication())
 
 private fun lastEngine(): ShadowTextToSpeech = shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance())
 

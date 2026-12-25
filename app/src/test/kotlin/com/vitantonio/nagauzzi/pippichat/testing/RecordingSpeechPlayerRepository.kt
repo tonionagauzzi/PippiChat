@@ -1,8 +1,8 @@
 package com.vitantonio.nagauzzi.pippichat.testing
 
-import com.vitantonio.nagauzzi.pippichat.data.datasource.speech.SpeechPlayer
+import com.vitantonio.nagauzzi.pippichat.data.repository.speech.SpeechPlayerRepository
 
-internal class RecordingSpeechPlayer : SpeechPlayer {
+internal class RecordingSpeechPlayerRepository : SpeechPlayerRepository {
     val spokenTexts = mutableListOf<String>()
     var stopCount = 0
         private set

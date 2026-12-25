@@ -1,12 +1,12 @@
-package com.vitantonio.nagauzzi.pippichat.data.datasource.speech
+package com.vitantonio.nagauzzi.pippichat.data.repository.speech
 
 import android.content.Context
 import android.speech.tts.TextToSpeech
 import java.util.Locale
 
-internal class TextToSpeechPlayer(
+internal class TextToSpeechPlayerRepository(
     context: Context,
-) : SpeechPlayer {
+) : SpeechPlayerRepository {
     private var isInitialized = false
     private var isInForeground = true
 

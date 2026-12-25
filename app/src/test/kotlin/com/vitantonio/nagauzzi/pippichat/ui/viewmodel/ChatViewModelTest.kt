@@ -10,9 +10,9 @@ import com.vitantonio.nagauzzi.pippichat.testing.InMemoryChatRepository
 import com.vitantonio.nagauzzi.pippichat.testing.InMemorySystemPromptRepository
 import com.vitantonio.nagauzzi.pippichat.testing.MainDispatcherExtension
 import com.vitantonio.nagauzzi.pippichat.testing.MutableClock
-import com.vitantonio.nagauzzi.pippichat.testing.RecordingSpeechPlayer
+import com.vitantonio.nagauzzi.pippichat.testing.RecordingSpeechPlayerRepository
 import com.vitantonio.nagauzzi.pippichat.testing.ScriptedPippiAi
-import com.vitantonio.nagauzzi.pippichat.testing.ScriptedVoiceInput
+import com.vitantonio.nagauzzi.pippichat.testing.ScriptedVoiceInputRepository
 import com.vitantonio.nagauzzi.pippichat.ui.view.model.ChatListItem
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -567,7 +567,7 @@ class ChatViewModelTest {
         respond(fakes.ai, AiResult.Success(displayText = "きょうはなにをしたの？", speechText = "今日は何をしたの？"))
 
         // Then
-        assertEquals(listOf("今日は何をしたの？"), fakes.speechPlayer.spokenTexts)
+        assertEquals(listOf("今日は何をしたの？"), fakes.speechPlayerRepository.spokenTexts)
     }
 
     @Test
@@ -576,13 +576,13 @@ class ChatViewModelTest {
         // Given
         val viewModel = createViewModelAfterGreeting(fakes)
         sendText(viewModel, "こうえん いった")
-        fakes.speechPlayer.spokenTexts.clear()
+        fakes.speechPlayerRepository.spokenTexts.clear()
 
         // When
         respond(fakes.ai, AiResult.Success(displayText = "こうえんだね", speechText = "公園だね"))
 
         // Then
-        assertEquals(listOf("公園だね"), fakes.speechPlayer.spokenTexts)
+        assertEquals(listOf("公園だね"), fakes.speechPlayerRepository.spokenTexts)
     }
 
     @Test
@@ -591,13 +591,13 @@ class ChatViewModelTest {
         // Given
         val viewModel = createViewModelAfterGreeting(fakes)
         sendText(viewModel, "こんにちは")
-        fakes.speechPlayer.spokenTexts.clear()
+        fakes.speechPlayerRepository.spokenTexts.clear()
 
         // When
         respond(fakes.ai, AiResult.Failure(Reason.OTHER))
 
         // Then
-        assertEquals(emptyList<String>(), fakes.speechPlayer.spokenTexts)
+        assertEquals(emptyList<String>(), fakes.speechPlayerRepository.spokenTexts)
     }
 
     @Test
@@ -610,7 +610,7 @@ class ChatViewModelTest {
         createViewModel(fakes)
 
         // Then
-        assertEquals(emptyList<String>(), fakes.speechPlayer.spokenTexts)
+        assertEquals(emptyList<String>(), fakes.speechPlayerRepository.spokenTexts)
     }
 
     @Test
@@ -626,7 +626,7 @@ class ChatViewModelTest {
         runCurrent()
 
         // Then
-        assertEquals(listOf("公園だね"), fakes.speechPlayer.spokenTexts)
+        assertEquals(listOf("公園だね"), fakes.speechPlayerRepository.spokenTexts)
     }
 
     @Test
@@ -641,7 +641,7 @@ class ChatViewModelTest {
         runCurrent()
 
         // Then
-        assertEquals(emptyList<String>(), fakes.speechPlayer.spokenTexts)
+        assertEquals(emptyList<String>(), fakes.speechPlayerRepository.spokenTexts)
     }
 
     @Test
@@ -655,7 +655,7 @@ class ChatViewModelTest {
         runCurrent()
 
         // Then
-        assertEquals(1, fakes.speechPlayer.stopCount)
+        assertEquals(1, fakes.speechPlayerRepository.stopCount)
     }
 
     @Test
@@ -672,8 +672,8 @@ class ChatViewModelTest {
         val state = viewModel.uiState.value
         assertTrue(state.isListening)
         assertEquals(InputButton.STOP_LISTENING, state.inputButton)
-        assertTrue(fakes.voiceInput.isListening)
-        assertEquals(1, fakes.speechPlayer.stopCount)
+        assertTrue(fakes.voiceInputRepository.isListening)
+        assertEquals(1, fakes.speechPlayerRepository.stopCount)
     }
 
     @Test
@@ -682,11 +682,11 @@ class ChatViewModelTest {
         // Given
         val viewModel = createViewModelAfterGreeting(fakes)
         startListening(viewModel)
-        hear(fakes.voiceInput, "公園に行った")
+        hear(fakes.voiceInputRepository, "公園に行った")
         assertEquals("公園に行った", viewModel.uiState.value.input)
 
         // When
-        hear(fakes.voiceInput, "公園に行ったブランコした")
+        hear(fakes.voiceInputRepository, "公園に行ったブランコした")
 
         // Then
         val state = viewModel.uiState.value
@@ -704,7 +704,7 @@ class ChatViewModelTest {
         startListening(viewModel)
 
         // When
-        hear(fakes.voiceInput, "あ".repeat(141))
+        hear(fakes.voiceInputRepository, "あ".repeat(141))
 
         // Then
         assertEquals("あ".repeat(140), viewModel.uiState.value.input)
@@ -717,17 +717,17 @@ class ChatViewModelTest {
         // Given
         val viewModel = createViewModelAfterGreeting(fakes)
         startListening(viewModel)
-        hear(fakes.voiceInput, "公園に行った")
+        hear(fakes.voiceInputRepository, "公園に行った")
 
         // When
         viewModel.stopListening()
-        hear(fakes.voiceInput, "公園に行ったブランコした")
+        hear(fakes.voiceInputRepository, "公園に行ったブランコした")
 
         // Then
         val state = viewModel.uiState.value
         assertEquals("公園に行った", state.input)
         assertFalse(state.isListening)
-        assertFalse(fakes.voiceInput.isListening)
+        assertFalse(fakes.voiceInputRepository.isListening)
         assertEquals(InputButton.SEND, state.inputButton)
         assertTrue(state.canSend)
     }
@@ -756,10 +756,10 @@ class ChatViewModelTest {
         // Given
         val viewModel = createViewModelAfterGreeting(fakes)
         startListening(viewModel)
-        hear(fakes.voiceInput, "公園に行った")
+        hear(fakes.voiceInputRepository, "公園に行った")
 
         // When
-        fakes.voiceInput.finish()
+        fakes.voiceInputRepository.finish()
         runCurrent()
 
         // Then
@@ -775,11 +775,11 @@ class ChatViewModelTest {
         // Given
         val viewModel = createViewModelAfterGreeting(fakes)
         startListening(viewModel)
-        hear(fakes.voiceInput, "公園に行った")
+        hear(fakes.voiceInputRepository, "公園に行った")
 
         // When
         viewModel.onInputChange("公園に行ったよ")
-        hear(fakes.voiceInput, "公園に行ったブランコした")
+        hear(fakes.voiceInputRepository, "公園に行ったブランコした")
 
         // Then
         val state = viewModel.uiState.value
@@ -801,7 +801,7 @@ class ChatViewModelTest {
 
         // Then
         val state = viewModel.uiState.value
-        assertFalse(fakes.voiceInput.isListening)
+        assertFalse(fakes.voiceInputRepository.isListening)
         assertEquals("こんにちは", state.input)
         assertEquals(InputButton.SEND, state.inputButton)
     }
@@ -817,7 +817,7 @@ class ChatViewModelTest {
         startListening(viewModel)
 
         // Then
-        assertFalse(fakes.voiceInput.isListening)
+        assertFalse(fakes.voiceInputRepository.isListening)
         assertEquals(InputButton.SEND, viewModel.uiState.value.inputButton)
     }
 
@@ -835,7 +835,7 @@ class ChatViewModelTest {
         runCurrent()
 
         // Then
-        assertFalse(fakes.voiceInput.isListening)
+        assertFalse(fakes.voiceInputRepository.isListening)
         assertFalse(viewModel.uiState.value.isListening)
         assertTrue(viewModel.uiState.value.isWaitingReply)
     }
@@ -846,16 +846,16 @@ class ChatViewModelTest {
         // Given
         val viewModel = createViewModelAfterGreeting(fakes)
         startListening(viewModel)
-        fakes.speechPlayer.spokenTexts.clear()
+        fakes.speechPlayerRepository.spokenTexts.clear()
 
         // When
         viewModel.speakAgain(viewModel.bubbles().single().id)
         runCurrent()
 
         // Then
-        assertFalse(fakes.voiceInput.isListening)
+        assertFalse(fakes.voiceInputRepository.isListening)
         assertFalse(viewModel.uiState.value.isListening)
-        assertEquals(listOf("やっほー（読み上げ用）"), fakes.speechPlayer.spokenTexts)
+        assertEquals(listOf("やっほー（読み上げ用）"), fakes.speechPlayerRepository.spokenTexts)
     }
 
     @Test
@@ -870,7 +870,7 @@ class ChatViewModelTest {
         runCurrent()
 
         // Then
-        assertFalse(fakes.voiceInput.isListening)
+        assertFalse(fakes.voiceInputRepository.isListening)
         assertFalse(viewModel.uiState.value.isListening)
     }
 
@@ -878,7 +878,7 @@ class ChatViewModelTest {
     @DisplayName("音声認識が使えない端末のとき、画面を開けばマイクではなく送信ボタンが出る")
     fun showsSendButtonWhenVoiceInputIsUnavailable() = runTest {
         // Given
-        fakes.voiceInput.isAvailable = false
+        fakes.voiceInputRepository.isAvailable = false
 
         // When
         val viewModel = createViewModelAfterGreeting(fakes)
@@ -897,8 +897,8 @@ class ChatViewModelTest {
         startListening(viewModel)
 
         // When
-        fakes.voiceInput.isAvailable = false
-        fakes.voiceInput.finish()
+        fakes.voiceInputRepository.isAvailable = false
+        fakes.voiceInputRepository.finish()
         runCurrent()
 
         // Then
@@ -913,8 +913,8 @@ private class Fakes {
     val repository = InMemoryChatRepository()
     val ai = ScriptedPippiAi()
     val systemPromptRepository = InMemorySystemPromptRepository()
-    val speechPlayer = RecordingSpeechPlayer()
-    val voiceInput = ScriptedVoiceInput()
+    val speechPlayerRepository = RecordingSpeechPlayerRepository()
+    val voiceInputRepository = ScriptedVoiceInputRepository()
     val aiCalls get() = ai.calls
 
     suspend fun messages() = repository.messages.first()
@@ -926,8 +926,8 @@ private fun TestScope.createViewModel(fakes: Fakes): ChatViewModel {
         fakes.ai,
         fakes.clock,
         fakes.systemPromptRepository,
-        fakes.speechPlayer,
-        fakes.voiceInput
+        fakes.speechPlayerRepository,
+        fakes.voiceInputRepository
     )
     runCurrent()
     return viewModel
@@ -965,7 +965,7 @@ private fun TestScope.startListening(viewModel: ChatViewModel) {
     runCurrent()
 }
 
-private fun TestScope.hear(voiceInput: ScriptedVoiceInput, text: String) {
-    voiceInput.hear(text)
+private fun TestScope.hear(voiceInputRepository: ScriptedVoiceInputRepository, text: String) {
+    voiceInputRepository.hear(text)
     runCurrent()
 }

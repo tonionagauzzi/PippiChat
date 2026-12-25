@@ -1,4 +1,4 @@
-package com.vitantonio.nagauzzi.pippichat.data.datasource.speech
+package com.vitantonio.nagauzzi.pippichat.data.repository.speech
 
 import android.content.ComponentName
 import android.content.Intent
@@ -29,15 +29,15 @@ import org.robolectric.util.ReflectionHelpers
 import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
-class SpeechRecognizerVoiceInputTest {
+class SpeechRecognizerVoiceInputRepositoryTest {
     @Test
     fun `端末内の認識も通常の認識も使えないとき、使えるかを確かめれば使えないと分かる`() {
         // Given
         ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(false)
-        val voiceInput = createVoiceInput()
+        val voiceInputRepository = createVoiceInputRepository()
 
         // When
-        val isAvailable = voiceInput.isAvailable
+        val isAvailable = voiceInputRepository.isAvailable
 
         // Then
         assertFalse(isAvailable)
@@ -47,11 +47,11 @@ class SpeechRecognizerVoiceInputTest {
     fun `端末内の認識だけが使えるとき、聞き取りを始めれば端末内の認識器を使う`() {
         // Given
         ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
-        val voiceInput = createVoiceInput()
-        assertTrue(voiceInput.isAvailable)
+        val voiceInputRepository = createVoiceInputRepository()
+        assertTrue(voiceInputRepository.isAvailable)
 
         // When
-        startListening(voiceInput)
+        startListening(voiceInputRepository)
 
         // Then
         assertTrue(usesOnDeviceRecognizer())
@@ -75,11 +75,11 @@ class SpeechRecognizerVoiceInputTest {
         // Given
         ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(false)
         installRecognitionService()
-        val voiceInput = createVoiceInput()
-        assertTrue(voiceInput.isAvailable)
+        val voiceInputRepository = createVoiceInputRepository()
+        assertTrue(voiceInputRepository.isAvailable)
 
         // When
-        startListening(voiceInput)
+        startListening(voiceInputRepository)
 
         // Then
         assertFalse(usesOnDeviceRecognizer())
@@ -89,8 +89,8 @@ class SpeechRecognizerVoiceInputTest {
     fun `端末内の認識が日本語に対応していないとき、通常の認識器で聞き取りが続き、次からは初めから通常の認識器を使う`() {
         // Given
         installRecognitionService()
-        val voiceInput = createVoiceInput()
-        val listening = startListening(voiceInput)
+        val voiceInputRepository = createVoiceInputRepository()
+        val listening = startListening(voiceInputRepository)
         val onDeviceRecognizer = lastRecognizer()
 
         // When
@@ -101,16 +101,16 @@ class SpeechRecognizerVoiceInputTest {
         assertFalse(usesOnDeviceRecognizer())
         assertTrue(listening.job.isActive)
         listening.job.cancel()
-        startListening(voiceInput)
+        startListening(voiceInputRepository)
         assertFalse(usesOnDeviceRecognizer())
     }
 
     @Test
     fun `端末内の認識だけが使えるとき、日本語に対応していないと分かれば、聞き取りを終えて使えない扱いになる`() {
         // Given
-        val voiceInput = createVoiceInput()
-        val listening = startListening(voiceInput)
-        assertTrue(voiceInput.isAvailable)
+        val voiceInputRepository = createVoiceInputRepository()
+        val listening = startListening(voiceInputRepository)
+        assertTrue(voiceInputRepository.isAvailable)
 
         // When
         lastRecognizer().triggerOnError(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED)
@@ -118,15 +118,15 @@ class SpeechRecognizerVoiceInputTest {
         // Then
         assertTrue(listening.job.isCompleted)
         assertTrue(lastRecognizer().isDestroyed)
-        assertFalse(voiceInput.isAvailable)
+        assertFalse(voiceInputRepository.isAvailable)
     }
 
     @Test
     fun `端末内に日本語のデータがないとき、ダウンロードを頼んで通常の認識器で続け、次はまた端末内の認識器を使う`() {
         // Given
         installRecognitionService()
-        val voiceInput = createVoiceInput()
-        val listening = startListening(voiceInput)
+        val voiceInputRepository = createVoiceInputRepository()
+        val listening = startListening(voiceInputRepository)
         val onDeviceRecognizer = lastRecognizer()
 
         // When
@@ -138,7 +138,7 @@ class SpeechRecognizerVoiceInputTest {
         assertFalse(usesOnDeviceRecognizer())
         assertTrue(listening.job.isActive)
         listening.job.cancel()
-        startListening(voiceInput)
+        startListening(voiceInputRepository)
         assertTrue(usesOnDeviceRecognizer())
     }
 
@@ -389,7 +389,7 @@ private class Listening(
     val job: Job,
 )
 
-private fun createVoiceInput() = SpeechRecognizerVoiceInput(RuntimeEnvironment.getApplication())
+private fun createVoiceInputRepository() = SpeechRecognizerVoiceInputRepository(RuntimeEnvironment.getApplication())
 
 private fun installRecognitionService() {
     val packageManager = shadowOf(RuntimeEnvironment.getApplication().packageManager)
@@ -398,9 +398,9 @@ private fun installRecognitionService() {
     packageManager.addIntentFilterForService(service, IntentFilter(RecognitionService.SERVICE_INTERFACE))
 }
 
-private fun startListening(voiceInput: VoiceInput = createVoiceInput()): Listening {
+private fun startListening(voiceInputRepository: VoiceInputRepository = createVoiceInputRepository()): Listening {
     val texts = mutableListOf<String>()
-    val job = CoroutineScope(Dispatchers.Main.immediate).launch { voiceInput.listen().toList(texts) }
+    val job = CoroutineScope(Dispatchers.Main.immediate).launch { voiceInputRepository.listen().toList(texts) }
     shadowOf(Looper.getMainLooper()).idle()
     return Listening(texts, job)
 }

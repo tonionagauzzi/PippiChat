@@ -5,11 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.vitantonio.nagauzzi.pippichat.data.datasource.ai.AiResult
 import com.vitantonio.nagauzzi.pippichat.data.datasource.ai.AiResult.Failure.Reason
 import com.vitantonio.nagauzzi.pippichat.data.datasource.ai.PippiAi
-import com.vitantonio.nagauzzi.pippichat.data.datasource.speech.SpeechPlayer
-import com.vitantonio.nagauzzi.pippichat.data.datasource.speech.VoiceInput
 import com.vitantonio.nagauzzi.pippichat.data.model.ChatMessage
 import com.vitantonio.nagauzzi.pippichat.data.model.Sender
 import com.vitantonio.nagauzzi.pippichat.data.repository.chat.ChatRepository
+import com.vitantonio.nagauzzi.pippichat.data.repository.speech.SpeechPlayerRepository
+import com.vitantonio.nagauzzi.pippichat.data.repository.speech.VoiceInputRepository
 import com.vitantonio.nagauzzi.pippichat.data.repository.systemprompt.SystemPromptRepository
 import com.vitantonio.nagauzzi.pippichat.ui.view.model.buildChatListItems
 import kotlinx.coroutines.CoroutineStart
@@ -34,8 +34,8 @@ internal class ChatViewModel(
     private val ai: PippiAi,
     private val clock: Clock,
     private val systemPromptRepository: SystemPromptRepository,
-    private val speechPlayer: SpeechPlayer,
-    private val voiceInput: VoiceInput,
+    private val speechPlayerRepository: SpeechPlayerRepository,
+    private val voiceInputRepository: VoiceInputRepository,
 ) : ViewModel() {
     private data class LocalState(
         val input: String = "",
@@ -57,7 +57,7 @@ internal class ChatViewModel(
             items = items,
             input = local.input,
             isWaitingReply = local.isWaitingReply,
-            isVoiceInputAvailable = voiceInput.isAvailable,
+            isVoiceInputAvailable = voiceInputRepository.isAvailable,
             isListening = local.isListening,
             showsNotice = local.showsNotice,
             showsGreetingRetry = local.greetingFailed && items.isEmpty()
@@ -82,12 +82,12 @@ internal class ChatViewModel(
         val state = local.value
         if (state.isWaitingReply || state.isListening || state.input.isNotEmpty()) return
         // 読み上げを続けると、ぴっぴの声を聞き取ってしまう
-        speechPlayer.stop()
+        speechPlayerRepository.stop()
         local.update { it.copy(isListening = true) }
         // 始めた直後にやめても聞き取り中のまま残らないよう、最初の中断までは呼び出し元のまま進める
         listeningJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
-                voiceInput.listen().collect(::updateInput)
+                voiceInputRepository.listen().collect(::updateInput)
             } finally {
                 local.update { it.copy(isListening = false) }
             }
@@ -121,7 +121,7 @@ internal class ChatViewModel(
 
     fun startNewChat() {
         if (newChatJob?.isActive == true) return
-        speechPlayer.stop()
+        speechPlayerRepository.stop()
         stopListening()
         newChatJob = viewModelScope.launch {
             requestJob?.cancelAndJoin()
@@ -141,7 +141,7 @@ internal class ChatViewModel(
                 .first()
                 .find { it.id == messageId }
                 ?.speechText
-                ?.let(speechPlayer::speak)
+                ?.let(speechPlayerRepository::speak)
         }
     }
 
@@ -193,7 +193,7 @@ internal class ChatViewModel(
 
     private suspend fun addAiAssistantMessage(reply: AiResult.Success) {
         repository.add(Sender.AI_ASSISTANT, reply.displayText, clock.instant(), reply.speechText)
-        speechPlayer.speak(reply.speechText)
+        speechPlayerRepository.speak(reply.speechText)
     }
 
     private fun launchRequest(block: suspend () -> Unit) {

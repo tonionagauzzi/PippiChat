@@ -1,12 +1,12 @@
 package com.vitantonio.nagauzzi.pippichat.testing
 
-import com.vitantonio.nagauzzi.pippichat.data.datasource.speech.VoiceInput
+import com.vitantonio.nagauzzi.pippichat.data.repository.speech.VoiceInputRepository
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 
-internal class ScriptedVoiceInput : VoiceInput {
+internal class ScriptedVoiceInputRepository : VoiceInputRepository {
     private lateinit var session: Channel<String>
 
     override var isAvailable = true

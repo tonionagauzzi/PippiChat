@@ -1,4 +1,4 @@
-package com.vitantonio.nagauzzi.pippichat.data.datasource.speech
+package com.vitantonio.nagauzzi.pippichat.data.repository.speech
 
 import android.content.Context
 import android.content.Intent
@@ -18,9 +18,9 @@ import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-internal class SpeechRecognizerVoiceInput(
+internal class SpeechRecognizerVoiceInputRepository(
     private val context: Context,
-) : VoiceInput {
+) : VoiceInputRepository {
     private val isDefaultAvailable = SpeechRecognizer.isRecognitionAvailable(context)
 
     // ここで分かるのは認識サービスの有無だけなので、日本語に対応していないと後から分かれば false にする
