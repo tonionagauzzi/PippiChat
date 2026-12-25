@@ -29,8 +29,8 @@ internal class MainActivity : ComponentActivity() {
                     // 知りたいのは画面ロックの有無なので、生体認証の登録状況が混ざる canAuthenticate ではなく isDeviceSecure で確かめる
                     isDeviceSecure = { getSystemService(KeyguardManager::class.java).isDeviceSecure },
                     rememberAuthenticationLauncher = { onResult -> rememberAuthenticationLauncher(onResult) },
-                    onForeground = container.speechPlayerRepository::onForeground,
-                    onBackground = container.speechPlayerRepository::onBackground
+                    onForeground = container::onForeground,
+                    onBackground = container::onBackground
                 )
             }
         }

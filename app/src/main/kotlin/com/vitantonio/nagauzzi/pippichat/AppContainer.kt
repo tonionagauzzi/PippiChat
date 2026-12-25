@@ -30,7 +30,7 @@ internal class AppContainer(
         PreferenceDataStoreFactory.create(produceFile = { context.preferencesDataStoreFile("settings") })
     )
     private val pippiAi: PippiAi = GeminiPippiAi(FirebaseGeminiClient())
-    val speechPlayerRepository: SpeechPlayerRepository = TextToSpeechPlayerRepository(context)
+    private val speechPlayerRepository: SpeechPlayerRepository = TextToSpeechPlayerRepository(context)
     private val voiceInputRepository: VoiceInputRepository = SpeechRecognizerVoiceInputRepository(context)
     private val clock: Clock = Clock.systemDefaultZone()
     private val chatRepository: ChatRepository = DefaultChatRepository(
@@ -48,4 +48,12 @@ internal class AppContainer(
     )
 
     fun createSettingsViewModel(): SettingsViewModel = SettingsViewModel(systemPromptRepository)
+
+    fun onForeground() {
+        speechPlayerRepository.onForeground()
+    }
+
+    fun onBackground() {
+        speechPlayerRepository.onBackground()
+    }
 }
