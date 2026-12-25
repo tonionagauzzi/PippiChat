@@ -1,9 +1,9 @@
 package com.vitantonio.nagauzzi.pippichat.ui.view.navigation
 
-import android.app.KeyguardManager
 import androidx.biometric.AuthenticationRequest
 import androidx.biometric.AuthenticationRequest.Biometric
-import androidx.biometric.compose.rememberAuthenticationLauncher
+import androidx.biometric.AuthenticationResult
+import androidx.biometric.AuthenticationResultLauncher
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -12,7 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -33,6 +32,8 @@ import com.vitantonio.nagauzzi.pippichat.ui.viewmodel.SettingsViewModel
 internal fun PippiChatNavigation(
     createChatViewModel: () -> ChatViewModel,
     createSettingsViewModel: () -> SettingsViewModel,
+    isDeviceSecure: () -> Boolean,
+    rememberAuthenticationLauncher: @Composable (onResult: (AuthenticationResult) -> Unit) -> AuthenticationResultLauncher,
     onForeground: () -> Unit,
     onBackground: () -> Unit,
 ) {
@@ -56,6 +57,8 @@ internal fun PippiChatNavigation(
                 val viewModel = viewModel { createChatViewModel() }
                 ChatEntry(
                     viewModel = viewModel,
+                    isDeviceSecure = isDeviceSecure,
+                    rememberAuthenticationLauncher = rememberAuthenticationLauncher,
                     onAuthenticated = {
                         if (backStack.last() != PippiChatRoute.Settings) {
                             backStack.add(PippiChatRoute.Settings)
@@ -79,8 +82,12 @@ internal fun PippiChatNavigation(
 }
 
 @Composable
-private fun ChatEntry(viewModel: ChatViewModel, onAuthenticated: () -> Unit) {
-    val context = LocalContext.current
+private fun ChatEntry(
+    viewModel: ChatViewModel,
+    isDeviceSecure: () -> Boolean,
+    rememberAuthenticationLauncher: @Composable (onResult: (AuthenticationResult) -> Unit) -> AuthenticationResultLauncher,
+    onAuthenticated: () -> Unit,
+) {
     val authTitle = stringResource(R.string.settings_auth_title)
     var showsScreenLockRequired by rememberSaveable { mutableStateOf(false) }
     val launcher = rememberAuthenticationLauncher { result ->
@@ -89,8 +96,7 @@ private fun ChatEntry(viewModel: ChatViewModel, onAuthenticated: () -> Unit) {
     ChatScreen(
         viewModel = viewModel,
         onSettingsClick = {
-            // 知りたいのは画面ロックの有無なので、生体認証の登録状況が混ざる canAuthenticate ではなく isDeviceSecure で確かめる
-            if (context.getSystemService(KeyguardManager::class.java).isDeviceSecure) {
+            if (isDeviceSecure()) {
                 launcher.launch(
                     AuthenticationRequest.biometricRequest(authTitle, Biometric.Fallback.DeviceCredential) {
                         setMinStrength(Biometric.Strength.Class3())

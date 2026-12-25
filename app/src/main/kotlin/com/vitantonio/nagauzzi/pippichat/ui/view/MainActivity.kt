@@ -1,11 +1,13 @@
 package com.vitantonio.nagauzzi.pippichat.ui.view
 
+import android.app.KeyguardManager
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.biometric.compose.rememberAuthenticationLauncher
 import com.vitantonio.nagauzzi.pippichat.PippiChatApp
 import com.vitantonio.nagauzzi.pippichat.ui.view.navigation.PippiChatNavigation
 import com.vitantonio.nagauzzi.pippichat.ui.view.theme.PippiChatTheme
@@ -24,6 +26,9 @@ internal class MainActivity : ComponentActivity() {
                 PippiChatNavigation(
                     createChatViewModel = container::createChatViewModel,
                     createSettingsViewModel = container::createSettingsViewModel,
+                    // 知りたいのは画面ロックの有無なので、生体認証の登録状況が混ざる canAuthenticate ではなく isDeviceSecure で確かめる
+                    isDeviceSecure = { getSystemService(KeyguardManager::class.java).isDeviceSecure },
+                    rememberAuthenticationLauncher = { onResult -> rememberAuthenticationLauncher(onResult) },
                     onForeground = container.speechPlayerRepository::onForeground,
                     onBackground = container.speechPlayerRepository::onBackground
                 )
