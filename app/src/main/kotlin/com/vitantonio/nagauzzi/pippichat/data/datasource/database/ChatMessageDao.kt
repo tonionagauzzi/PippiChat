@@ -3,6 +3,7 @@ package com.vitantonio.nagauzzi.pippichat.data.datasource.database
 import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
+import androidx.room3.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -24,6 +25,13 @@ internal interface ChatMessageDao {
 
     @Insert
     suspend fun insert(message: ChatMessageEntity): Long
+
+    // 削除と追加の間でアプリが終わると発言が消えてしまうので、1 つのトランザクションにまとめる
+    @Transaction
+    suspend fun replace(id: Long, message: ChatMessageEntity): Long {
+        delete(id)
+        return insert(message)
+    }
 
     @Query("UPDATE chat_messages SET failed = 1 WHERE id = :id")
     suspend fun markFailed(id: Long)

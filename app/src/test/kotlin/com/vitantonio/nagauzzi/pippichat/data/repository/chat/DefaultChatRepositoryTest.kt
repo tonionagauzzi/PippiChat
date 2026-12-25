@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
 package com.vitantonio.nagauzzi.pippichat.data.repository.chat
 
 import android.app.Application
@@ -11,13 +13,16 @@ import com.vitantonio.nagauzzi.pippichat.data.datasource.database.PippiChatDatab
 import com.vitantonio.nagauzzi.pippichat.data.model.ChatMessage
 import com.vitantonio.nagauzzi.pippichat.data.model.Sender
 import com.vitantonio.nagauzzi.pippichat.data.repository.systemprompt.DEFAULT_SYSTEM_PROMPT
+import com.vitantonio.nagauzzi.pippichat.testing.InMemoryChatMessageDao
 import com.vitantonio.nagauzzi.pippichat.testing.InMemorySystemPromptRepository
 import com.vitantonio.nagauzzi.pippichat.testing.MutableClock
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -184,6 +189,30 @@ class DefaultChatRepositoryTest {
         assertTrue(messages.none { it.failed })
         assertEquals(listOf("に", "にだね", "いち"), ai.histories.last().map { it.text })
         assertEquals(ReplyResult.Success("いちだね（読み上げ用）"), result)
+    }
+
+    @Test
+    fun `失敗した発言があるとき、再送すれば、発言が履歴から一度も消えずに置き換わる`() = runTest {
+        // Given
+        val repository = createRepository(InMemoryChatMessageDao())
+        ai.onReply = { AiResult.Failure(Reason.OTHER) }
+        repository.send("こんにちは")
+        val failed = repository.messages.first().single()
+        val histories = mutableListOf<List<ChatMessage>>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            repository.messages.collect { histories += it }
+        }
+        ai.onReply = { success("こんにちは！") }
+
+        // When
+        repository.resend(failed.id)
+
+        // Then
+        assertEquals(
+            listOf(listOf("こんにちは"), listOf("こんにちは"), listOf("こんにちは", "こんにちは！")),
+            histories.map { history -> history.map { it.text } }
+        )
+        assertEquals(listOf(true, false, false), histories.map { it.first().failed })
     }
 
     @Test

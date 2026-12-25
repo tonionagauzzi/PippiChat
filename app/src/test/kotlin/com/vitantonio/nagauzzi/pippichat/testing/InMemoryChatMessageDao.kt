@@ -22,6 +22,14 @@ internal class InMemoryChatMessageDao : ChatMessageDao {
         return id
     }
 
+    override suspend fun replace(id: Long, message: ChatMessageEntity): Long {
+        val newId = nextId++
+        state.update { messages ->
+            (messages.filterNot { it.id == id } + message.copy(id = newId)).sortedWith(ORDER)
+        }
+        return newId
+    }
+
     override suspend fun markFailed(id: Long) {
         state.update { messages -> messages.map { if (it.id == id) it.copy(failed = true) else it } }
     }

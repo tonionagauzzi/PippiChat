@@ -26,8 +26,27 @@ internal class DefaultChatRepository(
     override val messages: Flow<List<ChatMessage>> =
         dao.observeAll().map { entities -> entities.map { it.toChatMessage() } }
 
-    override suspend fun send(text: String): ReplyResult {
-        val id = dao.insert(createMessage(Sender.USER, text))
+    override suspend fun send(text: String): ReplyResult =
+        saveAndReply(text) { dao.insert(it) }
+
+    override suspend fun resend(messageId: Long): ReplyResult? {
+        val failed = dao.findById(messageId)?.takeIf { it.failed } ?: return null
+        return saveAndReply(failed.text) { dao.replace(failed.id, it) }
+    }
+
+    override suspend fun requestGreeting(): ReplyResult =
+        when (val result = askAi(emptyList())) {
+            is AiResult.Success -> saveReply(result)
+            // 入力欄に戻す発言がないので、ブロックもほかの失敗と区別しない
+            is AiResult.Failure -> ReplyResult.Failed
+        }
+
+    override suspend fun deleteAll() {
+        dao.deleteAll()
+    }
+
+    private suspend fun saveAndReply(text: String, save: suspend (ChatMessageEntity) -> Long): ReplyResult {
+        val id = save(createMessage(Sender.USER, text))
         val history = dao.findLatest(HISTORY_LIMIT).map { it.toChatMessage() }
         val result = try {
             askAi(history)
@@ -48,23 +67,6 @@ internal class DefaultChatRepository(
                 }
             }
         }
-    }
-
-    override suspend fun resend(messageId: Long): ReplyResult? {
-        val failed = dao.findById(messageId)?.takeIf { it.failed } ?: return null
-        dao.delete(failed.id)
-        return send(failed.text)
-    }
-
-    override suspend fun requestGreeting(): ReplyResult =
-        when (val result = askAi(emptyList())) {
-            is AiResult.Success -> saveReply(result)
-            // 入力欄に戻す発言がないので、ブロックもほかの失敗と区別しない
-            is AiResult.Failure -> ReplyResult.Failed
-        }
-
-    override suspend fun deleteAll() {
-        dao.deleteAll()
     }
 
     private suspend fun askAi(history: List<ChatMessage>): AiResult =

@@ -124,6 +124,36 @@ class ChatMessageDaoTest {
     }
 
     @Test
+    fun `メッセージが2件あるとき、片方を置き換えれば、元の1件が消えて新しいIDの1件が増える`() = runTest {
+        // Given
+        val first = dao.insert(entity("あ").copy(failed = true))
+        val second = dao.insert(entity("い"))
+
+        // When
+        val replaced = dao.replace(first, entity("あ", sentAtEpochMilli = TIME + 1))
+
+        // Then
+        val messages = dao.observeAll().first()
+        assertEquals(listOf(second, replaced), messages.map { it.id })
+        assertEquals(listOf("い", "あ"), messages.map { it.text })
+        assertTrue(messages.none { it.failed })
+    }
+
+    @Test
+    fun `メッセージを置き換えるとき、新しい1件の追加に失敗すれば、元の1件は消えずに残る`() = runTest {
+        // Given
+        val first = dao.insert(entity("あ"))
+        val second = dao.insert(entity("い"))
+
+        // When
+        val result = runCatching { dao.replace(first, entity("う").copy(id = second)) }
+
+        // Then
+        assertTrue(result.isFailure)
+        assertEquals(listOf("あ", "い"), dao.observeAll().first().map { it.text })
+    }
+
+    @Test
     fun `メッセージが2件あるとき、全件を削除すれば一覧が空になる`() = runTest {
         // Given
         dao.insert(entity("あ"))
