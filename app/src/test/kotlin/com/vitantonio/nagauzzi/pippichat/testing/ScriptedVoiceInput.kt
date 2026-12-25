@@ -1,6 +1,6 @@
 package com.vitantonio.nagauzzi.pippichat.testing
 
-import com.vitantonio.nagauzzi.pippichat.speech.VoiceInput
+import com.vitantonio.nagauzzi.pippichat.data.datasource.speech.VoiceInput
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll

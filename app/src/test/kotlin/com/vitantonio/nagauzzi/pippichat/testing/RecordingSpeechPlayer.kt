@@ -1,6 +1,6 @@
 package com.vitantonio.nagauzzi.pippichat.testing
 
-import com.vitantonio.nagauzzi.pippichat.speech.SpeechPlayer
+import com.vitantonio.nagauzzi.pippichat.data.datasource.speech.SpeechPlayer
 
 internal class RecordingSpeechPlayer : SpeechPlayer {
     val spokenTexts = mutableListOf<String>()

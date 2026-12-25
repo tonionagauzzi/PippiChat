@@ -1,8 +1,8 @@
 package com.vitantonio.nagauzzi.pippichat.testing
 
-import com.vitantonio.nagauzzi.pippichat.ai.AiResult
-import com.vitantonio.nagauzzi.pippichat.ai.PippiAi
-import com.vitantonio.nagauzzi.pippichat.model.ChatMessage
+import com.vitantonio.nagauzzi.pippichat.data.datasource.ai.AiResult
+import com.vitantonio.nagauzzi.pippichat.data.datasource.ai.PippiAi
+import com.vitantonio.nagauzzi.pippichat.data.model.ChatMessage
 import kotlinx.coroutines.CompletableDeferred
 
 internal class ScriptedPippiAi : PippiAi {

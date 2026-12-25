@@ -1,7 +1,7 @@
 package com.vitantonio.nagauzzi.pippichat.testing
 
-import com.vitantonio.nagauzzi.pippichat.repository.DEFAULT_SYSTEM_PROMPT
-import com.vitantonio.nagauzzi.pippichat.repository.SystemPromptRepository
+import com.vitantonio.nagauzzi.pippichat.data.repository.systemprompt.DEFAULT_SYSTEM_PROMPT
+import com.vitantonio.nagauzzi.pippichat.data.repository.systemprompt.SystemPromptRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
