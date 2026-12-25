@@ -29,7 +29,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitantonio.nagauzzi.pippichat.R
-import com.vitantonio.nagauzzi.pippichat.data.repository.systemprompt.DEFAULT_SYSTEM_PROMPT
 import com.vitantonio.nagauzzi.pippichat.ui.view.theme.PippiChatTheme
 import com.vitantonio.nagauzzi.pippichat.ui.viewmodel.SettingsUiState
 import com.vitantonio.nagauzzi.pippichat.ui.viewmodel.SettingsViewModel
@@ -101,9 +100,10 @@ private fun SettingsContent(
 @Preview
 @Composable
 private fun SettingsPreview() {
+    val prompt = "あなたは「ぴっぴ」という名前の、優しい友達です。"
     PippiChatTheme {
         SettingsContent(
-            state = SettingsUiState(draft = DEFAULT_SYSTEM_PROMPT, savedPrompt = DEFAULT_SYSTEM_PROMPT, showsSaved = true),
+            state = SettingsUiState(draft = prompt, savedPrompt = prompt, showsSaved = true),
             onDraftChange = {},
             onSave = {},
             onBack = {}
