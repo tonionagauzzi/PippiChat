@@ -2,19 +2,13 @@ package com.vitantonio.nagauzzi.pippichat.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.vitantonio.nagauzzi.pippichat.data.datasource.ai.AiResult
-import com.vitantonio.nagauzzi.pippichat.data.datasource.ai.AiResult.Failure.Reason
-import com.vitantonio.nagauzzi.pippichat.data.datasource.ai.PippiAi
-import com.vitantonio.nagauzzi.pippichat.data.model.ChatMessage
-import com.vitantonio.nagauzzi.pippichat.data.model.Sender
 import com.vitantonio.nagauzzi.pippichat.data.repository.chat.ChatRepository
+import com.vitantonio.nagauzzi.pippichat.data.repository.chat.ReplyResult
 import com.vitantonio.nagauzzi.pippichat.data.repository.speech.SpeechPlayerRepository
 import com.vitantonio.nagauzzi.pippichat.data.repository.speech.VoiceInputRepository
-import com.vitantonio.nagauzzi.pippichat.data.repository.systemprompt.SystemPromptRepository
 import com.vitantonio.nagauzzi.pippichat.ui.view.model.buildChatListItems
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,15 +19,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.time.Clock
 import kotlin.coroutines.cancellation.CancellationException
 
 internal class ChatViewModel(
     private val repository: ChatRepository,
-    private val ai: PippiAi,
     private val clock: Clock,
-    private val systemPromptRepository: SystemPromptRepository,
     private val speechPlayerRepository: SpeechPlayerRepository,
     private val voiceInputRepository: VoiceInputRepository,
 ) : ViewModel() {
@@ -106,16 +97,12 @@ internal class ChatViewModel(
         val text = local.value.input
         if (local.value.isWaitingReply || text.isBlank()) return
         local.update { it.copy(input = "") }
-        launchRequest { addUserMessageAndReply(text) }
+        launchRequest { onReplyResult(repository.send(text)) }
     }
 
     fun resend(messageId: Long) {
         if (local.value.isWaitingReply) return
-        launchRequest {
-            val failed = repository.messages.first().find { it.id == messageId && it.failed } ?: return@launchRequest
-            repository.delete(failed.id)
-            addUserMessageAndReply(failed.text)
-        }
+        launchRequest { repository.resend(messageId)?.let(::onReplyResult) }
     }
 
     fun retryGreeting() {
@@ -156,48 +143,25 @@ internal class ChatViewModel(
     private fun requestGreeting() {
         launchRequest {
             val result = try {
-                askAi(emptyList())
+                repository.requestGreeting()
             } catch (e: CancellationException) {
                 local.update { it.copy(greetingFailed = true) }
                 throw e
             }
             when (result) {
-                is AiResult.Success -> addAiAssistantMessage(result)
-                is AiResult.Failure -> local.update { it.copy(greetingFailed = true, showsNotice = true) }
+                is ReplyResult.Success -> speechPlayerRepository.speak(result.speechText)
+                is ReplyResult.Blocked, ReplyResult.Failed ->
+                    local.update { it.copy(greetingFailed = true, showsNotice = true) }
             }
         }
     }
 
-    private suspend fun addUserMessageAndReply(text: String) {
-        val message = repository.add(Sender.USER, text, clock.instant())
-        val history = repository.messages.first().takeLast(HISTORY_LIMIT)
-        val result = try {
-            askAi(history)
-        } catch (e: CancellationException) {
-            withContext(NonCancellable) { repository.markFailed(message.id) }
-            throw e
-        }
+    private fun onReplyResult(result: ReplyResult) {
         when (result) {
-            is AiResult.Success -> addAiAssistantMessage(result)
-            is AiResult.Failure -> when (result.reason) {
-                Reason.BLOCKED -> {
-                    repository.delete(message.id)
-                    local.update { it.copy(input = message.text, showsNotice = true) }
-                }
-                Reason.OTHER -> {
-                    repository.markFailed(message.id)
-                    local.update { it.copy(showsNotice = true) }
-                }
-            }
+            is ReplyResult.Success -> speechPlayerRepository.speak(result.speechText)
+            is ReplyResult.Blocked -> local.update { it.copy(input = result.text, showsNotice = true) }
+            ReplyResult.Failed -> local.update { it.copy(showsNotice = true) }
         }
-    }
-
-    private suspend fun askAi(history: List<ChatMessage>): AiResult =
-        ai.reply(systemPromptRepository.systemPrompt.first(), history)
-
-    private suspend fun addAiAssistantMessage(reply: AiResult.Success) {
-        repository.add(Sender.AI_ASSISTANT, reply.displayText, clock.instant(), reply.speechText)
-        speechPlayerRepository.speak(reply.speechText)
     }
 
     private fun launchRequest(block: suspend () -> Unit) {
@@ -215,7 +179,6 @@ internal class ChatViewModel(
 
     private companion object {
         const val MAX_INPUT_LENGTH = 140
-        const val HISTORY_LIMIT = 20
     }
 }
 

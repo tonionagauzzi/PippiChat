@@ -9,7 +9,7 @@ import com.vitantonio.nagauzzi.pippichat.data.datasource.ai.GeminiPippiAi
 import com.vitantonio.nagauzzi.pippichat.data.datasource.ai.PippiAi
 import com.vitantonio.nagauzzi.pippichat.data.datasource.database.PippiChatDatabase
 import com.vitantonio.nagauzzi.pippichat.data.repository.chat.ChatRepository
-import com.vitantonio.nagauzzi.pippichat.data.repository.chat.RoomChatRepository
+import com.vitantonio.nagauzzi.pippichat.data.repository.chat.DefaultChatRepository
 import com.vitantonio.nagauzzi.pippichat.data.repository.speech.SpeechPlayerRepository
 import com.vitantonio.nagauzzi.pippichat.data.repository.speech.SpeechRecognizerVoiceInputRepository
 import com.vitantonio.nagauzzi.pippichat.data.repository.speech.TextToSpeechPlayerRepository
@@ -26,7 +26,6 @@ internal class AppContainer(
     private val database: PippiChatDatabase =
         Room.databaseBuilder<PippiChatDatabase>(context, "pippi_chat.db").build()
 
-    private val chatRepository: ChatRepository = RoomChatRepository(database.chatMessageDao())
     private val systemPromptRepository: SystemPromptRepository = DataStoreSystemPromptRepository(
         PreferenceDataStoreFactory.create(produceFile = { context.preferencesDataStoreFile("settings") })
     )
@@ -34,12 +33,16 @@ internal class AppContainer(
     val speechPlayerRepository: SpeechPlayerRepository = TextToSpeechPlayerRepository(context)
     private val voiceInputRepository: VoiceInputRepository = SpeechRecognizerVoiceInputRepository(context)
     private val clock: Clock = Clock.systemDefaultZone()
+    private val chatRepository: ChatRepository = DefaultChatRepository(
+        database.chatMessageDao(),
+        pippiAi,
+        systemPromptRepository,
+        clock
+    )
 
     fun createChatViewModel(): ChatViewModel = ChatViewModel(
         chatRepository,
-        pippiAi,
         clock,
-        systemPromptRepository,
         speechPlayerRepository,
         voiceInputRepository
     )

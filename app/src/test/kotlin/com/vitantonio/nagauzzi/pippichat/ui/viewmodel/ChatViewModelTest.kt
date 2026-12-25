@@ -4,9 +4,11 @@ package com.vitantonio.nagauzzi.pippichat.ui.viewmodel
 
 import com.vitantonio.nagauzzi.pippichat.data.datasource.ai.AiResult
 import com.vitantonio.nagauzzi.pippichat.data.datasource.ai.AiResult.Failure.Reason
+import com.vitantonio.nagauzzi.pippichat.data.datasource.database.ChatMessageEntity
 import com.vitantonio.nagauzzi.pippichat.data.model.Sender
+import com.vitantonio.nagauzzi.pippichat.data.repository.chat.DefaultChatRepository
 import com.vitantonio.nagauzzi.pippichat.data.repository.systemprompt.DEFAULT_SYSTEM_PROMPT
-import com.vitantonio.nagauzzi.pippichat.testing.InMemoryChatRepository
+import com.vitantonio.nagauzzi.pippichat.testing.InMemoryChatMessageDao
 import com.vitantonio.nagauzzi.pippichat.testing.InMemorySystemPromptRepository
 import com.vitantonio.nagauzzi.pippichat.testing.MainDispatcherExtension
 import com.vitantonio.nagauzzi.pippichat.testing.MutableClock
@@ -65,23 +67,6 @@ class ChatViewModelTest {
         assertEquals("こんにちは！", last.text)
         assertFalse(viewModel.uiState.value.isWaitingReply)
         assertEquals(DEFAULT_SYSTEM_PROMPT, fakes.aiCalls.last().systemPrompt)
-    }
-
-    @Test
-    @DisplayName("返事待ちのとき、AIの返事が届けば表示用と読み上げ用の文が保存される")
-    fun savesDisplayTextAndSpeechTextWhenReplyArrives() = runTest {
-        // Given
-        val viewModel = createViewModelAfterGreeting(fakes)
-        sendText(viewModel, "こうえん いった")
-
-        // When
-        respond(fakes.ai, AiResult.Success(displayText = "こうえんだね", speechText = "公園だね"))
-
-        // Then
-        val messages = fakes.messages()
-        assertEquals("こうえんだね", messages.last().text)
-        assertEquals("公園だね", messages.last().speechText)
-        assertEquals(null, messages[1].speechText)
     }
 
     @Test
@@ -220,29 +205,6 @@ class ChatViewModelTest {
     }
 
     @Test
-    @DisplayName("失敗のあとに会話が続いたとき、再送すれば今の時刻で末尾に移る")
-    fun movesResentMessageToEndWithCurrentTime() = runTest {
-        // Given
-        val viewModel = createViewModelAfterGreeting(fakes)
-        sendText(viewModel, "いち")
-        respond(fakes.ai, AiResult.Failure(Reason.OTHER))
-        val failedId = viewModel.bubbles().last().id
-        sendText(viewModel, "に")
-        respond(fakes.ai, success("にだね"))
-        fakes.clock.now = fakes.clock.now.plusSeconds(120)
-
-        // When
-        viewModel.resend(failedId)
-        runCurrent()
-
-        // Then
-        val messages = fakes.messages()
-        assertEquals(listOf("やっほー", "に", "にだね", "いち"), messages.map { it.text })
-        assertEquals(fakes.clock.now, messages.last().sentAt)
-        assertFalse(messages.last().failed)
-    }
-
-    @Test
     @DisplayName("返事待ちのとき、失敗したメッセージを再送しても何も変わらない")
     fun ignoresResendWhileWaitingForReply() = runTest {
         // Given
@@ -305,7 +267,7 @@ class ChatViewModelTest {
     @DisplayName("履歴があるとき、画面を開いても最初のあいさつを求めない")
     fun doesNotRequestGreetingWhenHistoryExists() = runTest {
         // Given
-        fakes.repository.add(Sender.AI_ASSISTANT, "やっほー", fakes.clock.now)
+        fakes.addMessage(Sender.AI_ASSISTANT, "やっほー")
 
         // When
         val viewModel = createViewModel(fakes)
@@ -400,22 +362,6 @@ class ChatViewModelTest {
     }
 
     @Test
-    @DisplayName("履歴が20件を超えるとき、メッセージを送れば最新の20件だけがAIに渡される")
-    fun passesOnlyLatest20MessagesToAi() = runTest {
-        // Given
-        repeat(25) { fakes.repository.add(if (it % 2 == 0) Sender.AI_ASSISTANT else Sender.USER, "$it", fakes.clock.now) }
-        val viewModel = createViewModel(fakes)
-
-        // When
-        sendText(viewModel, "さいご")
-
-        // Then
-        val history = fakes.aiCalls.single().history
-        assertEquals(20, history.size)
-        assertEquals((6..24).map { "$it" } + "さいご", history.map { it.text })
-    }
-
-    @Test
     @DisplayName("時計の地域が東京のとき、最初のあいさつが届けば東京の日付と時刻で表示される")
     fun showsDateAndTimeInClockZone() = runTest {
         // Given
@@ -433,33 +379,6 @@ class ChatViewModelTest {
             ).label
         )
         assertEquals("00:30", viewModel.bubbles().single().time)
-    }
-
-    @Test
-    @DisplayName("会話の途中でプロンプトを保存したとき、メッセージを送れば新しいプロンプトで返事を求める")
-    fun usesNewPromptSavedDuringConversation() = runTest {
-        // Given
-        val viewModel = createViewModelAfterGreeting(fakes)
-        fakes.systemPromptRepository.save("あたらしい プロンプト")
-
-        // When
-        sendText(viewModel, "こんにちは")
-
-        // Then
-        assertEquals("あたらしい プロンプト", fakes.aiCalls.last().systemPrompt)
-    }
-
-    @Test
-    @DisplayName("プロンプトを保存済みのとき、画面を開けばそのプロンプトで最初のあいさつを求める")
-    fun requestsGreetingWithSavedPrompt() = runTest {
-        // Given
-        fakes.systemPromptRepository.save("あたらしい プロンプト")
-
-        // When
-        createViewModel(fakes)
-
-        // Then
-        assertEquals("あたらしい プロンプト", fakes.aiCalls.single().systemPrompt)
     }
 
     @Test
@@ -604,7 +523,7 @@ class ChatViewModelTest {
     @DisplayName("履歴があるとき、画面を開いただけでは読み上げない")
     fun speaksNothingWhenHistoryIsShown() = runTest {
         // Given
-        fakes.repository.add(Sender.AI_ASSISTANT, "こうえんだね", fakes.clock.now, speechText = "公園だね")
+        fakes.addMessage(Sender.AI_ASSISTANT, "こうえんだね", speechText = "公園だね")
 
         // When
         createViewModel(fakes)
@@ -617,12 +536,12 @@ class ChatViewModelTest {
     @DisplayName("AIの吹き出しがあるとき、その吹き出しを押せば読み上げ用の文で読み上げる")
     fun speaksSpeechTextWhenAiBubbleIsPressed() = runTest {
         // Given
-        val message = fakes.repository.add(Sender.AI_ASSISTANT, "こうえんだね", fakes.clock.now, speechText = "公園だね")
-        fakes.repository.add(Sender.AI_ASSISTANT, "またね", fakes.clock.now, speechText = "またね")
+        val messageId = fakes.addMessage(Sender.AI_ASSISTANT, "こうえんだね", speechText = "公園だね")
+        fakes.addMessage(Sender.AI_ASSISTANT, "またね", speechText = "またね")
         val viewModel = createViewModel(fakes)
 
         // When
-        viewModel.speakAgain(message.id)
+        viewModel.speakAgain(messageId)
         runCurrent()
 
         // Then
@@ -633,11 +552,11 @@ class ChatViewModelTest {
     @DisplayName("子どもの吹き出しがあるとき、その吹き出しを指定しても読み上げない")
     fun speaksNothingWhenUserBubbleIsPressed() = runTest {
         // Given
-        val message = fakes.repository.add(Sender.USER, "こんにちは", fakes.clock.now)
+        val messageId = fakes.addMessage(Sender.USER, "こんにちは")
         val viewModel = createViewModel(fakes)
 
         // When
-        viewModel.speakAgain(message.id)
+        viewModel.speakAgain(messageId)
         runCurrent()
 
         // Then
@@ -927,22 +846,32 @@ class ChatViewModelTest {
 
 private class Fakes {
     val clock = MutableClock(Instant.parse("2026-12-16T01:00:00Z"))
-    val repository = InMemoryChatRepository()
     val ai = ScriptedPippiAi()
     val systemPromptRepository = InMemorySystemPromptRepository()
+    private val dao = InMemoryChatMessageDao()
+    val repository = DefaultChatRepository(dao, ai, systemPromptRepository, clock)
     val speechPlayerRepository = RecordingSpeechPlayerRepository()
     val voiceInputRepository = ScriptedVoiceInputRepository()
     val aiCalls get() = ai.calls
 
     suspend fun messages() = repository.messages.first()
+
+    suspend fun addMessage(sender: Sender, text: String, speechText: String? = null): Long =
+        dao.insert(
+            ChatMessageEntity(
+                sender = sender,
+                text = text,
+                sentAtEpochMilli = clock.millis(),
+                failed = false,
+                speechText = speechText
+            )
+        )
 }
 
 private fun TestScope.createViewModel(fakes: Fakes): ChatViewModel {
     val viewModel = ChatViewModel(
         fakes.repository,
-        fakes.ai,
         fakes.clock,
-        fakes.systemPromptRepository,
         fakes.speechPlayerRepository,
         fakes.voiceInputRepository
     )

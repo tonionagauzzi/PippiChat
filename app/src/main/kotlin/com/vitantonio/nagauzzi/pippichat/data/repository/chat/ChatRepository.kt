@@ -1,18 +1,17 @@
 package com.vitantonio.nagauzzi.pippichat.data.repository.chat
 
 import com.vitantonio.nagauzzi.pippichat.data.model.ChatMessage
-import com.vitantonio.nagauzzi.pippichat.data.model.Sender
 import kotlinx.coroutines.flow.Flow
-import java.time.Instant
 
 internal interface ChatRepository {
     val messages: Flow<List<ChatMessage>>
 
-    suspend fun add(sender: Sender, text: String, sentAt: Instant, speechText: String? = null): ChatMessage
+    suspend fun send(text: String): ReplyResult
 
-    suspend fun markFailed(id: Long)
+    // 再送できる発言がないときは null を返す
+    suspend fun resend(messageId: Long): ReplyResult?
 
-    suspend fun delete(id: Long)
+    suspend fun requestGreeting(): ReplyResult
 
     suspend fun deleteAll()
 }

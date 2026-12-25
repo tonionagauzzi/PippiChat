@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -54,6 +55,35 @@ class ChatMessageDaoTest {
         assertEquals(id, stored.id)
         assertEquals(Sender.AI_ASSISTANT, stored.sender)
         assertEquals(TIME, stored.sentAtEpochMilli)
+    }
+
+    @Test
+    fun `メッセージが2件あるとき、IDを指定して読めばその1件が返り、ないIDなら何も返らない`() = runTest {
+        // Given
+        dao.insert(entity("あ"))
+        val second = dao.insert(entity("い"))
+
+        // When
+        val found = dao.findById(second)
+        val missing = dao.findById(second + 1)
+
+        // Then
+        assertEquals("い", found?.text)
+        assertNull(missing)
+    }
+
+    @Test
+    fun `送信時刻が前後する3件があるとき、直近の2件を読めば、時刻の遅い2件が時刻順に並ぶ`() = runTest {
+        // Given
+        dao.insert(entity("あと", sentAtEpochMilli = TIME + 1))
+        dao.insert(entity("さき1"))
+        dao.insert(entity("さき2"))
+
+        // When
+        val messages = dao.findLatest(2)
+
+        // Then
+        assertEquals(listOf("さき2", "あと"), messages.map { it.text })
     }
 
     @Test

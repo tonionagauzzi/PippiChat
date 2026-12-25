@@ -11,6 +11,17 @@ internal interface ChatMessageDao {
     @Query("SELECT * FROM chat_messages ORDER BY sentAtEpochMilli, id")
     fun observeAll(): Flow<List<ChatMessageEntity>>
 
+    @Query("SELECT * FROM chat_messages WHERE id = :id")
+    suspend fun findById(id: Long): ChatMessageEntity?
+
+    @Query(
+        """
+        SELECT * FROM (SELECT * FROM chat_messages ORDER BY sentAtEpochMilli DESC, id DESC LIMIT :limit)
+        ORDER BY sentAtEpochMilli, id
+        """
+    )
+    suspend fun findLatest(limit: Int): List<ChatMessageEntity>
+
     @Insert
     suspend fun insert(message: ChatMessageEntity): Long
 
